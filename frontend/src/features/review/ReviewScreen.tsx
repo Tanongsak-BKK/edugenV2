@@ -45,7 +45,7 @@ const RETRY_ERROR: Record<string, string> = {
   bad_answer: "คำตอบไม่ถูกต้อง",
 };
 
-// หลังบ้านบอกขั้น mcq → tf แต่หน้าเว็บโชว์รวมเป็นขั้นเดียว (เจ้าของสั่ง 2026-12-22)
+// ขั้นเดียว ไม่แยกปรนัย / ถูกผิด (เจ้าของสั่ง 2026-12-22) · หลังบ้านไม่จด job.step ของงานนี้แล้ว
 const STEPS: StepItem[] = [{ key: "make", label: "ออกข้อสอบ", state: "now" }];
 
 export function ReviewScreen({ docId, chunk, onBack }: { docId: string; chunk: number; onBack: () => void }) {

@@ -2,7 +2,7 @@
 // - ป๊อปอัป "เก็บข้อนี้ลงชุดไหน" (แท็บข้อสอบ): listSets(check) · createSet · addFromQuiz
 // - หน้าคลัง /bank: listSets · createSet · renameSet · deleteSet · ส่งออก PDF
 // - หน้าชุด /bank/[setId]: getSet · addManual · updateQuestion · deleteQuestion · ส่งออก PDF
-// ลบชุด = ข้อในชุดหายด้วย · ลบเอกสาร ข้อในคลังไม่หาย (sourceDeleted = true)
+// ลบชุด = ข้อในชุดหายด้วย · ลบเอกสาร ข้อในคลังไม่หาย
 import { useQuery } from "@tanstack/react-query";
 import { api, apiFile } from "@/shared/api/client";
 
@@ -37,8 +37,6 @@ export type BankQuestion = {
   mode: string | null;
   /** เก็บจากข้อสอบของเอกสาร · null = เพิ่มเอง */
   source: { docId: string | null; fileName: string | null } | null;
-  /** เอกสารที่มาถูกลบแล้ว (ยังโชว์ชื่อได้) */
-  sourceDeleted: boolean;
   createdAt: string | null;
   updatedAt: string | null;
 };

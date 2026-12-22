@@ -190,7 +190,7 @@ def _creator(chunk: int, box: Dict, source_type: Optional[str], items: List[Dict
     return apply
 
 
-def _work(db, uid: str, doc_id: str, chunk: int, step, started: float):
+def _work(db, uid: str, doc_id: str, chunk: int, started: float):
     cover_ref, quiz, review = _refs(db, uid, doc_id)
     cover = docs_db.get_cover(uid, doc_id, db=db)
     if cover is None:
@@ -211,10 +211,9 @@ def _work(db, uid: str, doc_id: str, chunk: int, step, started: float):
     items: List[Dict] = []
     calls = errors = 0
     for qtype, count in (("mcq", MCQ_COUNT), ("tf", TF_COUNT)):
-        step(qtype)                       # หน้าเว็บโชว์ "ออกปรนัย" → "ออกถูก/ผิด"
         req = QuizRequest(type=qtype, mode="source", difficulty=DIFFICULTY, choices=CHOICES, count=count)
         out = _generate(GenInput(req=req, cover=cover, boxes=[box], existing=existing + items,
-                                 save_topics=save_topics, step=lambda _name: None,   # ขั้นของตัวออกข้อไม่ทับ
+                                 save_topics=save_topics, step=lambda _name: None,   # ไม่จดขั้น: หน้าเว็บโชว์ขั้นเดียว
                                  deadline=started + dq.DEADLINE_SECONDS))
         items += [q for q in out.items if q.get("type") == qtype][:count]
         calls += out.ai_calls
@@ -238,7 +237,7 @@ def run(uid: str, doc_id: str, job_id: str, chunk: int) -> None:
         print(f"[REVIEW] เริ่มงานไม่ได้: {type(e).__name__}: {e}", flush=True)
         return
     cover_ref, _, review = _refs(db, uid, doc_id)
-    js.run(db, review, job_id, lambda step: _work(db, uid, doc_id, chunk, step, started),
+    js.run(db, review, job_id, lambda _step: _work(db, uid, doc_id, chunk, started),
            cover_ref=cover_ref, label=f"review {doc_id} ช่วง {chunk}")
     print(f"[TIME] {'review: job ทั้งหมด':<22} {time.monotonic() - started:7.2f}s | {doc_id}", flush=True)
 

@@ -43,7 +43,7 @@ class Gen:
         self.give = {}            # {"mcq": k, "tf": k} = ให้ไม่ครบ · ไม่มี = ตามที่ขอ
         self.ai_calls = 1
         self.ai_errors = 0
-        self.during = None        # รันระหว่างออกข้อ (เช่น อ่านขั้นที่หน้าเว็บเห็น)
+        self.during = None        # รันระหว่างออกข้อ (เช่น อ่านสถานะงานที่หน้าเว็บเห็น)
         self.main_chunks = main_chunks
         self.n = 0
 
@@ -172,13 +172,13 @@ def test_generates_from_one_box_mcq_then_tf_fixed_settings(env):
         assert call.boxes[0]["text"].startswith("[หน้า 1]")
 
 
-def test_job_step_reports_mcq_then_tf(env):
+def test_job_step_is_not_written(env):
     db, main, rev = env
     doc = _weak_doc(db)
     seen = []
     rev.during = lambda inp: seen.append(rs.get(UID, doc)["job"]["step"])
     _review(doc, 1)
-    assert seen == ["mcq", "tf"]                       # ขั้นของตัวออกข้อ ("topics") ไม่ทับ
+    assert seen == [None, None]                        # หน้าเว็บโชว์ขั้นเดียว ไม่ต้องจดขั้นลงฐานข้อมูล
     assert rs.get(UID, doc)["job"]["step"] is None
 
 

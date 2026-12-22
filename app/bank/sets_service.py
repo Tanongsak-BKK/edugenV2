@@ -76,11 +76,10 @@ def _set_out(set_id: str, data: Dict) -> Dict:
     }
 
 
-def _q_out(q_id: str, data: Dict, deleted_docs: Optional[set] = None) -> Dict:
+def _q_out(q_id: str, data: Dict) -> Dict:
     out = {"qId": q_id, **{k: data.get(k) for k in PUBLIC_Q_FIELDS}}
     src = data.get("source")
     out["source"] = {"docId": src.get("docId"), "fileName": src.get("fileName")} if src else None
-    out["sourceDeleted"] = bool(src and deleted_docs is not None and src.get("docId") in deleted_docs)
     return out
 
 
@@ -291,7 +290,7 @@ def _read_set_questions(db, set_ref) -> List[Tuple[str, Dict]]:
 
 
 def list_questions(uid: str, set_id: str) -> Dict:
-    """ข้อเรียงตาม order + ที่มา + sourceDeleted (อ่านปกแฟ้มเท่าจำนวนเอกสารที่ไม่ซ้ำ)"""
+    """ข้อเรียงตาม order + ที่มา (ไม่เช็กว่าเอกสารที่มายังอยู่ไหม หน้าเว็บไม่โชว์แล้ว 2026-12-22)"""
     db = _db()
     ref = _set_ref(db, uid, set_id)
     try:
@@ -299,15 +298,13 @@ def list_questions(uid: str, set_id: str) -> Dict:
         if not snap.exists:
             raise _not_set()
         rows = _read_set_questions(db, ref)
-        doc_ids = {(d.get("source") or {}).get("docId") for _, d in rows} - {None, ""}
-        deleted = {i for i in doc_ids if docs_db._doc_ref(db, uid, i).get().exists is False}
     except BankError:
         raise
     except Exception as e:
         print(f"[BANK] อ่านข้อในชุดไม่สำเร็จ {set_id}: {type(e).__name__}: {e}", flush=True)
         raise BankError("list_failed", "โหลดชุดข้อสอบไม่สำเร็จ", 500)
     return {"set": _set_out(set_id, snap.to_dict()),
-            "items": [_q_out(i, d, deleted) for i, d in rows]}
+            "items": [_q_out(i, d) for i, d in rows]}
 
 
 def add_question(uid: str, set_id: str, body) -> Dict:
@@ -345,7 +342,7 @@ def add_question(uid: str, set_id: str, body) -> Dict:
 
     def go():
         job_service._in_transaction(db, body_tx)
-        return _q_out(q_ref.id, q_ref.get().to_dict(), set())
+        return _q_out(q_ref.id, q_ref.get().to_dict())
     return _wrap(go, "บันทึกข้อลงชุด")
 
 
@@ -369,7 +366,7 @@ def update_question(uid: str, set_id: str, q_id: str, body) -> Dict:
 
     def go():
         job_service._in_transaction(db, body_tx)
-        return _q_out(q_id, q_ref.get().to_dict(), set())
+        return _q_out(q_id, q_ref.get().to_dict())
     return _wrap(go, "แก้ข้อ")
 
 

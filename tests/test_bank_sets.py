@@ -202,7 +202,7 @@ def test_add_from_quiz_copies_question_as_shown(db):
     assert q["question"] == "อวัยวะใดสร้างน้ำดี"
     assert q["choices"] == ["ถุงน้ำดี", "ตับ", "ไต", "ม้าม"] and q["answer"] == "ข"   # ลำดับที่จอแสดง
     assert q["explain"] == "ตับสร้าง" and q["mode"] == "source"
-    assert q["source"] == {"docId": doc, "fileName": "สุขศึกษา.pdf"} and q["sourceDeleted"] is False
+    assert q["source"] == {"docId": doc, "fileName": "สุขศึกษา.pdf"}
     stored = next(iter(db.collection("users").document(UID).collection("bankSets").document(s)
                        .collection("questions").stream())).to_dict()
     assert stored["source"] == {"docId": doc, "fileName": "สุขศึกษา.pdf", "qid": "aaaaaaaaa1",
@@ -246,7 +246,7 @@ def test_bank_question_survives_document_delete(db):
     dsvc.delete_document(UID, doc)
     item = sets.list_questions(UID, s)["items"][0]
     assert item["question"] == "อวัยวะใดสร้างน้ำดี"
-    assert item["source"]["fileName"] == "สุขศึกษา.pdf" and item["sourceDeleted"] is True
+    assert item["source"]["fileName"] == "สุขศึกษา.pdf"
 
 
 # ---------------------------------------------------------------- แก้ / ลบข้อ (B4 B6)

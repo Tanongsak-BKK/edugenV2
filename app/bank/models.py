@@ -38,7 +38,6 @@ class BankQuestionOut(BaseModel):
     order: int
     mode: Optional[str] = None           # source / applied · เพิ่มเอง = None
     source: Optional[BankSourceOut] = None   # None = เพิ่มเอง
-    sourceDeleted: bool = False          # เอกสารที่มาถูกลบแล้ว (ยังโชว์ชื่อได้)
     createdAt: Optional[datetime.datetime] = None
     updatedAt: Optional[datetime.datetime] = None
 

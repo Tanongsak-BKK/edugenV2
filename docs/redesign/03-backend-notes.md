@@ -817,7 +817,7 @@ body ที่ไม่ใช่ JSON object หรือ `question` ไม่�
 
 - อ่านปกก่อน (ไม่มี = `not_found` 404) แล้ว `db.recursive_delete(ปกแฟ้ม)` = ลบปก + `parts` + `chunks` + `slots/summary` `slots/quiz` `slots/note` + `qa` ทั้งหมด (กฎ 7 · ไม่ลบเองทีละแฟ้ม)
 - **บั๊ก 3:** โน้ตอยู่ใต้เอกสาร (`slots/note`) จึงหายไปด้วย · เทสต์ยืนยันว่าหลังลบไม่เหลืออะไรใต้ `documents/{docId}` และเอกสารอื่นไม่โดน
-- **ข้อที่เก็บลงคลังไม่หาย** (อยู่ที่ `bankSets` ไม่ได้อยู่ใต้เอกสาร) · ยังโชว์ชื่อเอกสารได้ + `sourceDeleted = true`
+- **ข้อที่เก็บลงคลังไม่หาย** (อยู่ที่ `bankSets` ไม่ได้อยู่ใต้เอกสาร) · ยังโชว์ชื่อเอกสารได้ (`sourceDeleted` ลบออก 2026-12-22)
 - ลบพัง = `delete_failed` 500 · กดลบซ้ำได้ถ้าปกยังอยู่ · `recursive_delete` ไม่ใช่ "ลบหมดหรือไม่ลบเลย" ถ้าพังกลางทางอาจเหลือของบางส่วน และถ้าปกถูกลบไปแล้ว ส่วนที่ค้างจะมองไม่เห็นในหน้าเว็บ (ยอมรับแบบเดียวกับ "ลบระหว่างงานกำลังทำ" ของ 01 §0 · ไม่เจอจริง)
 - ลบระหว่างงานสรุป/ข้อสอบยังทำ → ไม่กัน (เจ้าของยอมรับไว้ 01 §0) งานที่เสร็จทีหลังอาจเขียนช่องค้างใต้เอกสารที่ลบแล้ว
 - Firestore จริง: ลบเอกสารข้อความพิมพ์เอง 4 แฟ้ม 0.28 วิ · หลังลบ `collections()` ว่าง
@@ -850,7 +850,7 @@ body ที่ไม่ใช่ JSON object หรือ `question` ไม่�
 - ชุดไม่มี = `set_not_found` 404 · ข้อไม่มี = `question_not_found` 404 · ฐานข้อมูลพัง = `save_failed` 500 · อ่านรายการพัง = `list_failed` 500 (ไม่คืนว่าง)
 - ลบชุด = `recursive_delete` ชุด → ข้อในชุดหายด้วย (01 §6.10 · หน้าเว็บต้องเตือน B3)
 - แก้ข้อ (B6): ใช้ `clean_question` เดียวกัน · เปลี่ยนแค่ `type question choices answer explain` · `source mode base order` คงเดิม · ไม่เช็กซ้ำตอนแก้ (เหมือนทางเดิม)
-- `sourceDeleted`: ตอนอ่านข้อในชุด อ่านปกของ `source.docId` ที่ไม่ซ้ำ (ปกติ 1–3 ครั้ง) ไม่มีแล้ว = `true` → หน้าเว็บโชว์ "จาก … (ลบเอกสารแล้ว)"
+- **ลบออกแล้ว 2026-12-22 (หน้าเว็บไม่โชว์แล้ว เปิดชุดไม่ต้องอ่านปกแฟ้มเพิ่ม):** `sourceDeleted`: ตอนอ่านข้อในชุด อ่านปกของ `source.docId` ที่ไม่ซ้ำ (ปกติ 1–3 ครั้ง) ไม่มีแล้ว = `true` → หน้าเว็บโชว์ "จาก … (ลบเอกสารแล้ว)"
 - ไม่มีเพดานจำนวนชุด/จำนวนข้อต่อชุด (ทางเดิมก็ไม่มี · 1 ข้อ = 1 แฟ้มจึงไม่ชนเพดาน 1 MB)
 
 **ส่งออก PDF (B6)** `POST /export/sets/{setId}` `{showAnswers}`
@@ -877,7 +877,7 @@ error ทุกตัวตอบ `{"detail": {"code": "...", "message": "..."}}
 | `POST /bank/sets` | สร้างชุด `{title}` (ไม่ใส่ = "แบบทดสอบ" เท่าทางเดิม) (B2) | ชุด | `title_too_long` 400 |
 | `PATCH /bank/sets/{setId}` | เปลี่ยนชื่อชุด `{title}` (B2) | ชุด | `title_empty` / `title_too_long` 400 · `set_not_found` 404 |
 | `DELETE /bank/sets/{setId}` | ลบชุด + ข้อในชุด (B2) | `{ok, setId}` | `set_not_found` 404 |
-| `GET /bank/sets/{setId}/questions` | ชุด + ข้อเรียงตาม order (B3) | `{set, items: [{qId, type, question, choices, answer, explain, order, mode, source {docId, fileName} / null, sourceDeleted, createdAt, updatedAt}]}` | `set_not_found` 404 · `list_failed` 500 |
+| `GET /bank/sets/{setId}/questions` | ชุด + ข้อเรียงตาม order (B3) | `{set, items: [{qId, type, question, choices, answer, explain, order, mode, source {docId, fileName} / null, createdAt, updatedAt}]}` | `set_not_found` 404 · `list_failed` 500 |
 | `POST /bank/sets/{setId}/questions` | เก็บจากผลสอบ `{docId, qid}` (B5) หรือเพิ่มเอง `{type, question, choices, answer, explain}` (B4) | ข้อที่บันทึก | `bad_request` / `bad_question` 400 · `set_not_found` / `not_found` / `question_not_found` 404 · `duplicate` 409 |
 | `PATCH /bank/sets/{setId}/questions/{qId}` | แก้ข้อ (B6 เดิม) | ข้อ | `bad_question` 400 · `set_not_found` / `question_not_found` 404 |
 | `DELETE /bank/sets/{setId}/questions/{qId}` | ลบข้อ (B4) | `{ok, qId}` | `set_not_found` / `question_not_found` 404 |
@@ -991,7 +991,7 @@ error ทุกตัวตอบ `{"detail": {"code": "...", "message": "..."}}
 - ชุด: สร้าง (ชื่อเริ่มต้น) · เรียงตามเวลาสร้าง · อ่านพัง = `list_failed` · เปลี่ยนชื่อ · ลบชุด = ลบข้อในชุดเท่านั้น
 - **พฤติกรรมเดิม (01 §9 ข้อ 22):** เพิ่มข้อต่อท้ายชุด (order 1, 2) · **ซ้ำในชุด (ตรง + คล้าย) ถูกปฏิเสธ ไม่เขียน** · ชุดอื่นเพิ่มข้อเดียวกันได้ · ข้อต่างกันเพิ่มได้
 - ข้อเพิ่มเอง: ถูก/ผิด จริง → true · ผิดรูป 7 แบบ · 2 ตัวเลือกผ่าน (ตัดตัวว่าง) · ชุดไม่มี
-- เก็บจากผลสอบ: ก๊อปตามที่จอแสดง (ตัวเลือก + เฉลยหลังสลับ) ไม่ก๊อปคำตอบผู้ใช้/ก้อน · ที่มา + ตัวนับ · เก็บซ้ำ = `duplicate` · `hasQuestion` ถูกชุด · error 3 แบบ · **ลบเอกสารแล้วข้อยังอยู่ + `sourceDeleted`**
+- เก็บจากผลสอบ: ก๊อปตามที่จอแสดง (ตัวเลือก + เฉลยหลังสลับ) ไม่ก๊อปคำตอบผู้ใช้/ก้อน · ที่มา + ตัวนับ · เก็บซ้ำ = `duplicate` · `hasQuestion` ถูกชุด · error 3 แบบ · **ลบเอกสารแล้วข้อยังอยู่**
 - แก้ข้อคงที่มา/ลำดับ · ลบข้อแล้วตัวนับลด ลำดับใหม่ไม่ซ้ำ
 - API ทั้งเส้น + รูป error · ส่งออก (ชุดว่าง 400 · เรียงตาม order · ชื่อไทยใน `filename*=` · มี/ไม่มีเฉลยชื่อต่างกัน · ชุดไม่มี 404) · **หัวไฟล์ทางเดิมตรงตัวอักษร**
 
@@ -1033,7 +1033,7 @@ error ทุกตัวตอบ `{"detail": {"code": "...", "message": "..."}}
 - เปลี่ยนชื่อ = `PATCH` แล้วแก้ในแถวเลย (ลำดับไม่ขยับ)
 - **โน้ต:** `GET` ตอนเปิดแท็บ · `PUT {content}` หน่วงเวลา 1.2 วิ · ได้ `updatedAt` กลับมาโชว์ "บันทึกแล้ว HH:MM" · พัง = คงข้อความในกล่อง + "ลองบันทึกอีกครั้ง" · ส่ง `content` ตามที่พิมพ์ (หลังบ้านไม่ตัด)
 - `GET /documents/{docId}` มี `hasNote` แล้ว (สถานะแท็บโน้ต)
-- **คลัง:** หน้า bank = `GET /bank/sets` (`docCount` `manualCount` → "12 ข้อ จาก 2 เอกสาร และเพิ่มเอง 1 ข้อ") · หน้า set = `GET /bank/sets/{setId}/questions` (`source.fileName` + `sourceDeleted` → "(ลบเอกสารแล้ว)" · `source = null` → "เพิ่มเอง")
+- **คลัง:** หน้า bank = `GET /bank/sets` (`docCount` `manualCount` → "12 ข้อ จาก 2 เอกสาร และเพิ่มเอง 1 ข้อ") · หน้า set = `GET /bank/sets/{setId}/questions` (`source.fileName` · `source = null` → "เพิ่มเอง")
 - **ปุ่ม "เก็บลงคลัง" ใต้ข้อสอบ:** เปิดป๊อปอัป → `GET /bank/sets?docId=…&qid=…` → ชุดที่ `hasQuestion = true` กดไม่ได้ ("มีข้อนี้ในชุดแล้ว") · กดเก็บ → `POST /bank/sets/{setId}/questions {docId, qid}` · ได้ 409 `duplicate` (โจทย์คล้ายข้อที่มีอยู่) → บอกใต้ตัวเลือก · สร้างชุดใหม่ในป๊อปอัป = `POST /bank/sets` แล้วค่อยเก็บ
 - เพิ่มข้อเอง / แก้ข้อ: ฟอร์มเดียวกัน `{type, question, choices, answer, explain}` · ตัวเลือก 2–6 · `bad_question` มี `message` บอกช่องที่ผิด
 - **คลังเดิมไม่ได้ย้ายมา** (ลบแล้ว) · ตัว id ของชุด/ข้อเป็นข้อความ (เดิมเป็นตัวเลข)
