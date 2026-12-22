@@ -1,36 +1,28 @@
 "use client";
 // ชุดข้อสอบ /bank/[setId] (02 §5.10)
-// - หัว: ‹ คลังข้อสอบ · ชื่อชุด · "4 ข้อ จาก 1 เอกสาร…" · "เพิ่มข้อเอง" · "ส่งออก PDF"
+// - หัว: ‹ คลังข้อสอบ · ชื่อชุด · "4 ข้อ จาก 1 เอกสาร…" · คะแนนล่าสุด · "ทำข้อสอบ" (06-bank-quiz) · "เพิ่มข้อเอง" · "ส่งออก PDF"
 // - รายการข้อ: เลขข้อ · โจทย์ · ตัวเลือก (ข้อถูกพื้นเขียว ✓ + คำ "เฉลย") · คำอธิบาย · ที่มา (ชื่อเอกสาร / "เพิ่มเอง")
 //   · ปุ่ม "แก้ไข" (ฟอร์มเปิดแทนที่ข้อนั้น) / "ลบข้อ" (ป๊อปอัปยืนยัน) เห็นตลอด
 // - ที่มาโชว์แค่ชื่อเอกสาร ไม่โชว์หน้า (02 §7 ข้อ 8)
 // - สภาพ: กำลังโหลด · ไม่พบชุด · พัง + ลองใหม่ · ว่าง · ปกติ
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { errorCode } from "@/shared/api/client";
 import { errorText } from "@/shared/api/errors";
+import { whenShort } from "@/shared/format";
 import { Button, ButtonLink } from "@/shared/ui/Button";
 import { Dialog, DialogActions } from "@/shared/ui/Dialog";
 import { Icon } from "@/shared/ui/Icon";
 import { ErrorBox } from "@/shared/ui/Notice";
-import { Skeleton } from "@/shared/ui/Skeleton";
-import { EmptyState, ErrorState } from "@/shared/ui/StatusBox";
+import { EmptyState } from "@/shared/ui/StatusBox";
 import { useToast } from "@/shared/ui/Toast";
-import { bankKeys, CHOICE_LETTERS, countLine, deleteQuestion, useSet, type BankQuestion, type SetDetail } from "./api";
+import { bankKeys, CHOICE_LETTERS, countLine, deleteQuestion, lastScore, useSet, type BankQuestion, type SetDetail } from "./api";
 import { ExportDialog, type ExportTarget } from "./ExportDialog";
+import { SetLoadError, SetLoading, SetShell } from "./parts";
 import { QuestionForm } from "./QuestionForm";
 
 type FormState = { kind: "add" } | { kind: "edit"; qId: string } | null;
-
-function BackLink() {
-  return (
-    <Link className="inline-flex items-center gap-1 justify-self-start py-1 pr-2 font-medium hover:underline hover:underline-offset-4" href="/bank">
-      <Icon name="back" size={20} />คลังข้อสอบ
-    </Link>
-  );
-}
 
 export function SetScreen() {
   const { setId } = useParams<{ setId: string }>();
@@ -81,39 +73,15 @@ export function SetScreen() {
     window.setTimeout(() => heading.current?.focus(), 0);
   }
 
-  if (detail.isPending) {
-    return (
-      <Shell>
-        <div className="grid gap-3" aria-busy="true" aria-label="กำลังโหลดชุดข้อสอบ">
-          <Skeleton height={44} width="55%" />
-          <Skeleton height={24} width="30%" />
-          {[0, 1, 2].map((i) => <Skeleton key={i} height={150} className="mt-4" />)}
-        </div>
-      </Shell>
-    );
-  }
-
+  if (detail.isPending) return <Shell><SetLoading /></Shell>;
   if (detail.isError && !detail.data) {
-    const missing = errorCode(detail.error) === "set_not_found";
-    return (
-      <Shell>
-        {missing ? (
-          <EmptyState tint="plain" icon="find" title="ไม่พบชุดข้อสอบนี้" headingLevel={1}
-            action={<ButtonLink tone="blue" href="/bank">ไปคลังข้อสอบ</ButtonLink>}>
-            <p>ชุดนี้อาจถูกลบไปแล้ว หรือลิงก์นี้ไม่ใช่ชุดของบัญชีที่เข้าสู่ระบบอยู่</p>
-          </EmptyState>
-        ) : (
-          <ErrorState tag="โหลดชุดข้อสอบไม่สำเร็จ" title="เปิดชุดข้อสอบนี้ไม่ได้ตอนนี้" headingLevel={1}
-            actions={<Button tone="blue" onClick={() => void detail.refetch()}><Icon name="retry" />ลองใหม่</Button>}>
-            <p>ข้อสอบในชุดยังอยู่ครบ แค่ดึงมาไม่สำเร็จ · {errorText(detail.error)}</p>
-          </ErrorState>
-        )}
-      </Shell>
-    );
+    return <Shell><SetLoadError error={detail.error} onRetry={() => void detail.refetch()} /></Shell>;
   }
 
   const { set, items } = detail.data;
   const adding = form?.kind === "add";
+  const empty = items.length === 0;
+  const score = lastScore(set);
 
   return (
     <Shell>
@@ -121,12 +89,18 @@ export function SetScreen() {
         <div>
           <h1 ref={heading} tabIndex={-1} className="mt-0.5 [overflow-wrap:anywhere]">{set.title}</h1>
           <p className="mt-1 text-ink2">{countLine(set)}</p>
+          {!empty && (
+            <p className="font-medium">{score ? `${score} (${whenShort(set.lastAttempt?.at)})` : "ยังไม่เคยทำ"}</p>
+          )}
         </div>
         <div className="flex flex-wrap gap-2.5">
-          <Button tone="blue" onClick={() => setForm({ kind: "add" })} aria-expanded={adding}>
+          {empty
+            ? <Button disabled><Icon name="quiz" />ทำข้อสอบ</Button>
+            : <ButtonLink tone="pink" href={`/bank/${set.setId}/quiz`}><Icon name="quiz" />ทำข้อสอบ</ButtonLink>}
+          <Button tone={empty ? "blue" : "plain"} onClick={() => setForm({ kind: "add" })} aria-expanded={adding}>
             <Icon name="plus" />เพิ่มข้อเอง
           </Button>
-          <Button onClick={() => setExporting({ setId: set.setId, title: set.title })} disabled={items.length === 0}>
+          <Button onClick={() => setExporting({ setId: set.setId, title: set.title })} disabled={empty}>
             <Icon name="file" />ส่งออก PDF
           </Button>
         </div>
@@ -136,7 +110,7 @@ export function SetScreen() {
         <QuestionForm key="add" setId={setId} onSaved={onAdded} onCancel={() => setForm(null)} />
       )}
 
-      {items.length === 0 ? (
+      {empty ? (
         !adding && (
           <EmptyState tint="plain" icon="save" title="ชุดนี้ยังไม่มีข้อสอบ">
             <p>กด “เก็บลงคลัง” ใต้ข้อสอบในหน้าข้อสอบของเอกสาร หรือกด “เพิ่มข้อเอง” ด้านบน</p>
@@ -168,14 +142,7 @@ export function SetScreen() {
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
-  return (
-    <main className="pt-5.5 pb-30">
-      <div className="wrap max-w-page grid gap-5.5">
-        <div className="pt-4"><BackLink /></div>
-        {children}
-      </div>
-    </main>
-  );
+  return <SetShell backHref="/bank" backLabel="คลังข้อสอบ">{children}</SetShell>;
 }
 
 /** ข้อ 1 ข้อในชุด */

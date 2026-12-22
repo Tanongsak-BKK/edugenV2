@@ -3,15 +3,15 @@ import { useState } from "react";
 import { Button } from "@/shared/ui/Button";
 import { Chip } from "@/shared/ui/Chip";
 import { Icon } from "@/shared/ui/Icon";
-import { DIFF_TH, TYPE_TH, type QuizQuestion } from "./api";
+import { DIFF_TH, TYPE_TH, type Difficulty, type QuizType } from "./api";
 
-/** ป้ายชนิด / ระดับ (+ "ประยุกต์" เฉพาะข้อประยุกต์) */
-export function QuestionChips({ q }: { q: QuizQuestion }) {
+/** ป้ายชนิด / ระดับ (+ "ประยุกต์" เฉพาะข้อประยุกต์) · ข้อในคลังไม่ได้เก็บระดับ = ไม่มีป้ายระดับ */
+export function QuestionChips({ q }: { q: { type: QuizType; mode: string | null; difficulty?: Difficulty } }) {
   return (
     <>
       <Chip color="pink">{TYPE_TH[q.type]}</Chip>
       {q.mode === "applied" && <Chip>ประยุกต์</Chip>}
-      <Chip>{DIFF_TH[q.difficulty] ?? q.difficulty}</Chip>
+      {q.difficulty && <Chip>{DIFF_TH[q.difficulty] ?? q.difficulty}</Chip>}
     </>
   );
 }

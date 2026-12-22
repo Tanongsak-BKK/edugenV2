@@ -6,6 +6,7 @@
 // - ประวัติคะแนน (กราฟแท่ง) ต่อจากแถวปุ่ม ก่อนเฉลย · ส่งครั้งเดียว = ป้ายประวัติการส่งแบบเดิม (05-plan07 ข้อ 6.1)
 // ใช้ซ้ำตอนกด "ดูข้อที่ทำแล้ว" ระหว่างทำรอบใหม่ (โชว์แค่ข้อที่ส่งแล้ว ไม่มีกล่องคะแนน)
 // QuizAnalysis = กด "ดูผลวิเคราะห์ครั้งล่าสุด" ระหว่างยังมีข้อค้าง
+// ScoreBox + ReviewList ใช้ร่วมกับหน้าทำข้อสอบจากชุดในคลัง (bank/SetQuizScreen · 06-bank-quiz)
 // renderAction = ปุ่มทบทวนท้ายแถวของช่วงที่พลาด (ส่งมาจาก QuizScreen · 05-plan07 ข้อ 5.4)
 import type { CSSProperties, ReactNode } from "react";
 import { Button, BTN_ROW } from "@/shared/ui/Button";
@@ -13,7 +14,9 @@ import { Chip } from "@/shared/ui/Chip";
 import { Icon } from "@/shared/ui/Icon";
 import { reducedMotion, useCountUp } from "@/shared/ui/motion";
 import { AnalysisBox } from "./AnalysisBox";
-import { answerText, isRight, type Analysis, type AnalysisRange, type QuizQuestion, type QuizSubmit } from "./api";
+import {
+  answerText, DOC_MAX, isRight, type Analysis, type AnalysisRange, type PlayQuestion, type QuizQuestion, type QuizSubmit,
+} from "./api";
 import { QuestionChips, SaveButton, VerdictTag } from "./parts";
 import { submitLabel } from "./QuizPlay";
 import { ScoreChart } from "./ScoreChart";
@@ -41,27 +44,10 @@ export function QuizResult({ questions, submits, analysis, renderAction, saved, 
   const last = submits[submits.length - 1];
   const score = last?.score ?? questions.filter(isRight).length;
   const total = last?.total ?? questions.length;
-  const right = questions.filter(isRight).length;
-  // ผู้ใช้ตั้งลดการเคลื่อนไหว = โชว์ผลทันที (ไม่หน่วงเวลา)
-  const play = animate && !reducedMotion();
-  const shown = useCountUp(score, play);
 
   return (
     <div className="grid gap-6">
-      <section className="grid grid-cols-[auto_1fr] gap-7 items-center px-8 py-7 rounded-5xl bg-pink-tint border-[2.5px] border-pink-dk shadow-edge-6 shadow-pink-dk max-md:grid-cols-1 max-md:gap-2.5 max-md:px-6">
-        <p className="relative justify-self-start font-head font-semibold text-[4.2rem] leading-none whitespace-nowrap max-md:text-[3.4rem] max-md:has-[svg]:my-3">
-          <span aria-hidden="true">{shown}<small className="text-[1.6rem] font-medium">/{total}</small></span>
-          <span className="sr-only">ได้ {score} จาก {total} คะแนน</span>
-          {total > 0 && score === total && <FullMarkRing animate={play} />}
-        </p>
-        <div className="grid gap-2">
-          <h2 className="font-head font-medium text-md">ส่งครั้งที่ {last?.no ?? 1} แล้ว</h2>
-          <ol className="flex flex-wrap gap-x-3 gap-y-2" aria-label="ผลทีละข้อ">
-            {questions.map((q, i) => <MarkDot key={q.qid} no={i + 1} ok={isRight(q)} animate={play} />)}
-          </ol>
-          <p className="font-medium">ถูก {right} ข้อ ผิด {questions.length - right} ข้อ</p>
-        </div>
-      </section>
+      <ScoreBox title={`ส่งครั้งที่ ${last?.no ?? 1} แล้ว`} score={score} total={total} questions={questions} animate={animate} />
 
       {analysis && <AnalysisBox analysis={analysis} renderAction={renderAction} />}
 
@@ -81,7 +67,7 @@ export function QuizResult({ questions, submits, analysis, renderAction, saved, 
 
       <section className="mt-3">
         <h2 className="mb-2.5">เฉลยทีละข้อ</h2>
-        <ReviewList questions={questions} saved={saved} onSave={onSave} />
+        <ReviewList questions={questions} foot={(q) => <SaveFoot q={q} saved={saved} onSave={onSave} />} />
       </section>
     </div>
   );
@@ -95,7 +81,7 @@ export function QuizDone({ questions, submits, saved, onSave, onBack }: Common &
         <h2>ข้อที่ส่งแล้ว {questions.length} ข้อ</h2>
         <Button tone="pink" onClick={onBack}><Icon name="back" />กลับไปทำข้อสอบ</Button>
       </div>
-      <ReviewList questions={questions} saved={saved} onSave={onSave} />
+      <ReviewList questions={questions} foot={(q) => <SaveFoot q={q} saved={saved} onSave={onSave} />} />
       <History submits={submits} />
       <div><Button onClick={onBack}><Icon name="back" />กลับไปทำข้อสอบ</Button></div>
     </div>
@@ -121,7 +107,39 @@ export function QuizAnalysis({ analysis, renderAction, onBack }: {
 
 // ---------------------------------------------------------------- ชิ้นย่อย
 
-function ReviewList({ questions, saved, onSave }: Pick<Common, "questions" | "saved" | "onSave">) {
+/** กล่องคะแนน: เลขใหญ่ + ✓/✗ ทีละข้อ (ชุดยาวในคลังไม่โชว์ ✓/✗ ดูได้ในเฉลย) + "ถูก 3 ข้อ ผิด 1 ข้อ" */
+export function ScoreBox({ title, score, total, questions, animate }: {
+  title: string; score: number; total: number; questions: PlayQuestion[];
+  /** เพิ่งกดส่ง = เล่นตัวเลขนับขึ้น + ✓/✗ เด้งทีละข้อ */
+  animate: boolean;
+}) {
+  const right = questions.filter(isRight).length;
+  // ผู้ใช้ตั้งลดการเคลื่อนไหว = โชว์ผลทันที (ไม่หน่วงเวลา)
+  const play = animate && !reducedMotion();
+  const shown = useCountUp(score, play);
+
+  return (
+    <section className="grid grid-cols-[auto_1fr] gap-7 items-center px-8 py-7 rounded-5xl bg-pink-tint border-[2.5px] border-pink-dk shadow-edge-6 shadow-pink-dk max-md:grid-cols-1 max-md:gap-2.5 max-md:px-6">
+      <p className="relative justify-self-start font-head font-semibold text-[4.2rem] leading-none whitespace-nowrap max-md:text-[3.4rem] max-md:has-[svg]:my-3">
+        <span aria-hidden="true">{shown}<small className="text-[1.6rem] font-medium">/{total}</small></span>
+        <span className="sr-only">ได้ {score} จาก {total} คะแนน</span>
+        {total > 0 && score === total && <FullMarkRing animate={play} />}
+      </p>
+      <div className="grid gap-2">
+        <h2 className="font-head font-medium text-md">{title}</h2>
+        {questions.length <= DOC_MAX && (
+          <ol className="flex flex-wrap gap-x-3 gap-y-2" aria-label="ผลทีละข้อ">
+            {questions.map((q, i) => <MarkDot key={q.qid} no={i + 1} ok={isRight(q)} animate={play} />)}
+          </ol>
+        )}
+        <p className="font-medium">ถูก {right} ข้อ ผิด {questions.length - right} ข้อ</p>
+      </div>
+    </section>
+  );
+}
+
+/** เฉลยทีละข้อ · foot = ป้าย / ปุ่มท้ายข้อ */
+export function ReviewList<Q extends PlayQuestion>({ questions, foot }: { questions: Q[]; foot: (q: Q) => ReactNode }) {
   return (
     <ol className="border-t-2 border-soft">
       {questions.map((q, i) => {
@@ -142,8 +160,7 @@ function ReviewList({ questions, saved, onSave }: Pick<Common, "questions" | "sa
                 </p>
               )}
               <div className="flex flex-wrap items-center gap-2.5 mt-1">
-                <QuestionChips q={q} />
-                <SaveButton saved={saved.has(q.qid)} onClick={() => onSave(q)} />
+                {foot(q)}
               </div>
             </div>
           </li>
@@ -153,7 +170,12 @@ function ReviewList({ questions, saved, onSave }: Pick<Common, "questions" | "sa
   );
 }
 
-function Answer({ q, value }: { q: QuizQuestion; value: string | null }) {
+/** ท้ายข้อในข้อสอบของเอกสาร: ป้ายชนิด/ระดับ + "เก็บลงคลัง" */
+function SaveFoot({ q, saved, onSave }: { q: QuizQuestion } & Pick<Common, "saved" | "onSave">) {
+  return <><QuestionChips q={q} /><SaveButton saved={saved.has(q.qid)} onClick={() => onSave(q)} /></>;
+}
+
+function Answer({ q, value }: { q: PlayQuestion; value: string | null }) {
   const a = answerText(q, value);
   return <b className="font-semibold">{a.letter ? `${a.letter} ` : ""}{a.text}</b>;
 }

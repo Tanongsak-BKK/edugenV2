@@ -2,6 +2,7 @@
 // - ป๊อปอัป "เก็บข้อนี้ลงชุดไหน" (แท็บข้อสอบ): listSets(check) · createSet · addFromQuiz
 // - หน้าคลัง /bank: listSets · createSet · renameSet · deleteSet · ส่งออก PDF
 // - หน้าชุด /bank/[setId]: getSet · addManual · updateQuestion · deleteQuestion · ส่งออก PDF
+// - หน้าทำข้อสอบ /bank/[setId]/quiz: useSetQuiz · submitAttempt (06-bank-quiz)
 // ลบชุด = ข้อในชุดหายด้วย · ลบเอกสาร ข้อในคลังไม่หาย
 import { useQuery } from "@tanstack/react-query";
 import { api, apiFile } from "@/shared/api/client";
@@ -16,6 +17,8 @@ export type BankSet = {
   manualCount: number;
   createdAt: string | null;
   updatedAt: string | null;
+  /** ผลทำข้อสอบจากชุดครั้งล่าสุด · null = ยังไม่เคยทำ */
+  lastAttempt: { score: number; total: number; at: string } | null;
   /** มีเฉพาะตอนถามด้วย ?docId=&qid= · true = ข้อนี้อยู่ในชุดแล้ว */
   hasQuestion?: boolean | null;
 };
@@ -70,6 +73,12 @@ export function countLine(s: BankSet): string {
   return parts.join(" ");
 }
 
+/** "ล่าสุด 8/10" · ยังไม่เคยทำ หรือชุดว่าง = null */
+export function lastScore(s: BankSet): string | null {
+  if (!s.lastAttempt || s.questionCount === 0) return null;
+  return `ล่าสุด ${s.lastAttempt.score}/${s.lastAttempt.total}`;
+}
+
 /** ชื่อไฟล์ที่จะได้ (หลังบ้านตั้งแบบนี้ · export.py _pdf_response) */
 export function exportFileName(title: string, showAnswers: boolean): string {
   const base = title.trim().replace(/\.pdf$/i, "");
@@ -121,6 +130,11 @@ export function deleteQuestion(setId: string, qId: string): Promise<{ ok: boolea
   return api(`${setPath(setId)}/questions/${encodeURIComponent(qId)}`, { method: "DELETE" });
 }
 
+/** ส่งคำตอบทั้งชุด {qId: คำตอบ} · ได้ชุด + ข้อฉบับที่ใช้ตรวจ (คะแนนอยู่ใน set.lastAttempt) · ข้อในชุดเปลี่ยน = set_changed 409 */
+export function submitAttempt(setId: string, answers: Record<string, string>): Promise<SetDetail> {
+  return api<SetDetail>(`${setPath(setId)}/attempts`, { method: "POST", json: { answers } });
+}
+
 /** ส่งออก PDF · ชื่อไฟล์อ่านจาก filename*= ก่อน (แก้บั๊ก 1) · ชุดว่าง = set_empty 400 */
 export function exportSet(setId: string, showAnswers: boolean): Promise<{ blob: Blob; fileName: string | null }> {
   return apiFile(`/export/sets/${encodeURIComponent(setId)}`, { method: "POST", json: { showAnswers } });
@@ -142,4 +156,12 @@ export function useSets() {
 
 export function useSet(setId: string) {
   return useQuery({ queryKey: bankKeys.one(setId), queryFn: () => getSet(setId) });
+}
+
+/**
+ * ข้อสำหรับทำข้อสอบ 1 รอบ: โหลดใหม่ทุกรอบ แล้วไม่โหลดซ้ำระหว่างทำ (โจทย์ไม่ขยับ)
+ * key ไม่ขึ้นต้นด้วย "bank" เพื่อไม่ให้การรีเฟรชคลังมาเปลี่ยนข้อกลางคัน
+ */
+export function useSetQuiz(setId: string, round: number) {
+  return useQuery({ queryKey: ["bankQuiz", setId, round], queryFn: () => getSet(setId), staleTime: Infinity, gcTime: 0 });
 }

@@ -1,7 +1,7 @@
 "use client";
 // คลังข้อสอบ /bank (02 §5.10)
 // - ฟอร์มสร้างชุด (ชื่อ + "สร้างชุด" · Enter ได้)
-// - ชุดละแถว: ชื่อ (กดเข้าไปหน้าชุด) · "12 ข้อ จาก 2 เอกสาร และเพิ่มเอง 1 ข้อ" · แก้ล่าสุด · "ส่งออก PDF" · เมนู ••• (เปลี่ยนชื่อชุด · ลบชุด)
+// - ชุดละแถว: ชื่อ (กดเข้าไปหน้าชุด) · "12 ข้อ จาก 2 เอกสาร และเพิ่มเอง 1 ข้อ · ล่าสุด 8/10" · แก้ล่าสุด · "ส่งออก PDF" · เมนู ••• (เปลี่ยนชื่อชุด · ลบชุด)
 // - ลบชุด: ป๊อปอัปบอกว่าข้อในชุดหายด้วย (B3) · ส่งออก: ป๊อปอัปเลือกมี/ไม่มีเฉลย + ชื่อไฟล์ (ExportDialog)
 // - สภาพ: กำลังโหลด (แถวเทา) · พัง + ลองใหม่ (ไม่โชว์ "ว่าง" ตอนพัง) · ว่าง · ปกติ
 // - เรียงชุดที่สร้างล่าสุดไว้บน (หลังบ้านส่งมาเก่า → ใหม่) สร้างแล้วเห็นชุดใหม่ใต้ฟอร์มทันที
@@ -20,7 +20,7 @@ import { rowDelay } from "@/shared/ui/motion";
 import { Skeleton } from "@/shared/ui/Skeleton";
 import { EmptyState, ErrorState } from "@/shared/ui/StatusBox";
 import { useToast } from "@/shared/ui/Toast";
-import { bankKeys, countLine, createSet, deleteSet, renameSet, SET_TITLE_MAX, useSets, type BankSet, type SetDetail } from "./api";
+import { bankKeys, countLine, createSet, deleteSet, lastScore, renameSet, SET_TITLE_MAX, useSets, type BankSet, type SetDetail } from "./api";
 import { ExportDialog, type ExportTarget } from "./ExportDialog";
 
 const TITLE_ERROR: Record<string, string> = {
@@ -184,7 +184,7 @@ function SetRow({ set, no, fresh, onExport, onDelete }: {
           <StackBadge />
           <span>
             <b className="block font-head font-medium text-[1.12rem] [overflow-wrap:anywhere] group-hover:underline underline-offset-4">{set.title}</b>
-            <small className="text-ink2 text-sm">{countLine(set)}</small>
+            <small className="text-ink2 text-sm">{[countLine(set), lastScore(set)].filter(Boolean).join(" · ")}</small>
           </span>
         </Link>
       )}

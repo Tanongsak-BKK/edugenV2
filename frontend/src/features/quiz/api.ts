@@ -27,6 +27,9 @@ export type QuizQuestion = {
   mode: QuizMode;
 };
 
+/** เท่าที่หน้าทำทีละข้อและหน้าเฉลยใช้ · ข้อจากคลังก็แปลงมาเป็นรูปนี้ (06-bank-quiz) */
+export type PlayQuestion = Pick<QuizQuestion, "qid" | "type" | "question" | "choices" | "answer" | "explain" | "userAnswer">;
+
 export type QuizSubmit = {
   no: number;
   at: string;
@@ -114,14 +117,14 @@ export function settingsOf(job: QuizJob | null): QuizSettings {
 }
 
 /** ข้อความคำตอบให้คนอ่าน: ปรนัย "ข  ห้องล่างซ้าย" · ถูก/ผิด "จริง" / "เท็จ" */
-export function answerText(q: QuizQuestion, ans: string | null): { letter: string | null; text: string } {
+export function answerText(q: PlayQuestion, ans: string | null): { letter: string | null; text: string } {
   if (!ans) return { letter: null, text: "ไม่ได้ตอบ" };
   if (q.type === "tf") return { letter: null, text: ans.toLowerCase() === "true" ? "จริง" : "เท็จ" };
   const i = LETTERS.indexOf(ans);
   return { letter: ans, text: q.choices?.[i] ?? "" };
 }
 
-export function isRight(q: QuizQuestion): boolean {
+export function isRight(q: PlayQuestion): boolean {
   return (q.userAnswer ?? "").toLowerCase() === q.answer.toLowerCase();
 }
 
