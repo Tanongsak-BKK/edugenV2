@@ -882,6 +882,7 @@ error ทุกตัวตอบ `{"detail": {"code": "...", "message": "..."}}
 | `POST /bank/sets/{setId}/questions` | เก็บจากผลสอบ `{docId, qid}` (B5) หรือเพิ่มเอง `{type, question, choices, answer, explain}` (B4) | ข้อที่บันทึก | `bad_request` / `bad_question` 400 · `set_not_found` / `not_found` / `question_not_found` 404 · `duplicate` 409 |
 | `PATCH /bank/sets/{setId}/questions/{qId}` | แก้ข้อ (B6 เดิม) | ข้อ | `bad_question` 400 · `set_not_found` / `question_not_found` 404 |
 | `DELETE /bank/sets/{setId}/questions/{qId}` | ลบข้อ (B4) | `{ok, qId}` | `set_not_found` / `question_not_found` 404 |
+| `POST /bank/sets/{setId}/attempts` (เพิ่ม 2026-12-23) | ส่งคำตอบทั้งชุด `{answers: {qId: คำตอบ}}` จำคะแนนล่าสุด | `{set, items}` เหมือน `GET …/questions` (`set.lastAttempt`) | `bad_request` / `bad_answer` / `incomplete` / `set_empty` 400 · `set_not_found` 404 · `set_changed` 409 |
 | `POST /export/sets/{setId}` | ส่งออก PDF `{showAnswers}` (B6 ของ 02 §6.2) | ไฟล์ PDF | `set_empty` 400 · `set_not_found` 404 |
 
 ### ทางเดิมไม่เปลี่ยน: ตรวจยังไง

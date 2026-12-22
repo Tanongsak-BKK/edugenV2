@@ -1,6 +1,6 @@
 # 06 — ทำข้อสอบจากชุดในคลัง
 
-> **สถานะ:** เจ้าของตกลงแล้ว (2026-12-22) · กำลังทำตามข้อ 8
+> **สถานะ:** เจ้าของตกลงแล้ว (2026-12-22) · **ทำเสร็จ 2026-12-23** · ผลตรวจอยู่ใน `04-frontend-notes.md` หัวข้อสุดท้าย
 > **เจ้าของเลือกแล้ว:** จำคะแนนครั้งล่าสุด (แบบ 2) · ทำทีละข้อเหมือนหน้าข้อสอบของเอกสาร (ทาง 2)
 > **ไม่เรียก AI ไม่มีค่าใช้จ่าย ไม่แก้ prompt ไม่ลงไลบรารีเพิ่ม**
 
@@ -163,7 +163,8 @@
 |---|---|
 | `frontend/src/app/bank/[setId]/quiz/page.tsx` (ใหม่) | หน้าเปล่าครอบ `RequireAuth` |
 | `frontend/src/features/bank/SetQuizScreen.tsx` (ใหม่) | โหลดชุด → ทำ → ส่ง → ผล |
-| `frontend/src/features/bank/api.ts` | `lastAttempt` ใน `BankSet` · `submitAttempt` · ข้อความ "ล่าสุด 8/10" |
+| `frontend/src/features/bank/parts.tsx` (ใหม่ · เพิ่มตอนทำ) | โครงหน้า กำลังโหลด โหลดไม่ได้ ที่หน้าชุดกับหน้าทำข้อสอบใช้ร่วมกัน |
+| `frontend/src/features/bank/api.ts` | `lastAttempt` ใน `BankSet` · `submitAttempt` · `useSetQuiz` (โหลดใหม่ทุกรอบที่ทำ แยกจากข้อมูลหน้าชุด) · ข้อความ "ล่าสุด 8/10" |
 | `frontend/src/features/bank/SetScreen.tsx` | ปุ่ม "ทำข้อสอบ" + สีปุ่ม "เพิ่มข้อเอง" + บรรทัดคะแนน |
 | `frontend/src/features/bank/BankScreen.tsx` | คะแนนในแถว |
 

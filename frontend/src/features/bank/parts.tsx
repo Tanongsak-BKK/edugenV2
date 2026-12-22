@@ -11,7 +11,7 @@ import { EmptyState, ErrorState } from "@/shared/ui/StatusBox";
 /** โครงหน้า + ลิงก์ย้อนกลับบนสุด */
 export function SetShell({ backHref, backLabel, children }: { backHref: string; backLabel: string; children: ReactNode }) {
   return (
-    <main className="pt-5.5 pb-30">
+    <main className="pt-5.5 pb-30 overflow-x-clip">
       <div className="wrap max-w-page grid gap-5.5">
         <div className="pt-4">
           <Link className="inline-flex items-center gap-1 justify-self-start py-1 pr-2 font-medium hover:underline hover:underline-offset-4" href={backHref}>
