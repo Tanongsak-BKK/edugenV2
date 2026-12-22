@@ -73,6 +73,7 @@ def _set_out(set_id: str, data: Dict) -> Dict:
         "manualCount": data.get("manualCount") or 0,                 # "เพิ่มเอง M ข้อ"
         "createdAt": data.get("createdAt"),
         "updatedAt": data.get("updatedAt"),
+        "lastAttempt": data.get("lastAttempt"),                      # ชุดเก่าไม่มีช่องนี้ = ยังไม่เคยทำ
     }
 
 

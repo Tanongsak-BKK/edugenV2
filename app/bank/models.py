@@ -8,6 +8,13 @@ class ExportOpts(BaseModel):
 
 # ---------------------------------------------------------------- คลังแบบใหม่ (รอบ ฉ)
 
+class BankAttemptOut(BaseModel):
+    """ผลทำข้อสอบจากชุดครั้งล่าสุด (06-bank-quiz)"""
+    score: int
+    total: int
+    at: datetime.datetime
+
+
 class BankSetOut(BaseModel):
     setId: str
     title: str
@@ -16,6 +23,7 @@ class BankSetOut(BaseModel):
     manualCount: int = 0         # "เพิ่มเอง M ข้อ"
     createdAt: Optional[datetime.datetime] = None
     updatedAt: Optional[datetime.datetime] = None
+    lastAttempt: Optional[BankAttemptOut] = None   # None = ยังไม่เคยทำ
     hasQuestion: Optional[bool] = None   # มีเฉพาะเมื่อส่ง ?docId=&qid= มา
 
 
