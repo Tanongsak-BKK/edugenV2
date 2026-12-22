@@ -3,6 +3,7 @@ import re
 import pathlib
 from io import BytesIO
 from urllib.parse import quote
+from xml.sax.saxutils import escape
 from fastapi import APIRouter, HTTPException, Body, Depends
 from fastapi.responses import StreamingResponse
 from typing import List, Dict, Any
@@ -39,6 +40,11 @@ def _load_th_font():
         print("Font load error:", e)
     return "Helvetica"
 
+def _para(text: str, style):
+    """ข้อความ 1 ย่อหน้าใน PDF · Paragraph อ่าน < > & เป็นแท็ก (a<b = พังทั้งไฟล์ · List<int> = คำหาย) จึงต้องแปลงก่อนเสมอ"""
+    return Paragraph(escape(text), style)
+
+
 def _render_pdf_quiz(title: str, questions: List[Dict[str, Any]], opts: ExportOpts) -> bytes:
     if A4 is None:
         raise HTTPException(500, "reportlab ยังไม่ได้ติดตั้ง (pip install reportlab)")
@@ -54,7 +60,7 @@ def _render_pdf_quiz(title: str, questions: List[Dict[str, Any]], opts: ExportOp
         topMargin=16 * mm,
         bottomMargin=16 * mm,
     )
-    story = [Paragraph(title or "แบบทดสอบ", style_title), Spacer(1, 6)]
+    story = [_para(title or "แบบทดสอบ", style_title), Spacer(1, 6)]
     def _mcq_lines(ch: List[str]):
         """ใส่ตัวอักษรกำกับหน้าตัวเลือก (ก. ข. ค. ...)
 
@@ -80,21 +86,21 @@ def _render_pdf_quiz(title: str, questions: List[Dict[str, Any]], opts: ExportOp
     for idx, q in enumerate(questions, start=1):
         qtext = str(q.get("question", "")).strip()
         qtype = (q.get("type", "mcq") or "").lower()
-        story.append(Paragraph(f"{idx}) {qtext}", style_normal))
+        story.append(_para(f"{idx}) {qtext}", style_normal))
         if qtype == "tf":
             chs = ["ก. จริง", "ข. เท็จ"]
         else:
             ch_raw = q.get("choices") or []
             chs = _mcq_lines(ch_raw)
         for line in chs:
-            story.append(Paragraph(f"&nbsp;&nbsp;&nbsp;{line}", style_normal))
+            story.append(_para("\u00a0" * 3 + line, style_normal))
         story.append(Spacer(1, 6))
 
     # เฉลยแยกไว้หน้าสุดท้าย ไม่แทรกใต้แต่ละข้อ
     # เพื่อให้ครูตัดหน้าเฉลยทิ้งแล้วนำข้อสอบไปแจกได้ทันที
     if opts.showAnswers and questions:
         story.append(PageBreak())
-        story.append(Paragraph("เฉลย", style_title))
+        story.append(_para("เฉลย", style_title))
         story.append(Spacer(1, 6))
         for idx, q in enumerate(questions, start=1):
             qtype = (q.get("type", "mcq") or "").lower()
@@ -102,7 +108,7 @@ def _render_pdf_quiz(title: str, questions: List[Dict[str, Any]], opts: ExportOp
             if qtype == "tf":
                 # ข้อถูก/ผิดแสดงเป็นคำ อ่านเข้าใจกว่าตัวอักษร ก/ข
                 ans = "จริง" if ans.lower() in ["true", "จริง"] else "เท็จ"
-            story.append(Paragraph(f"{idx}. {ans}", style_normal))
+            story.append(_para(f"{idx}. {ans}", style_normal))
         
     def _on_page(canvas, doc):
         # ใช้ฟอนต์ที่โหลดไว้แล้วตอนต้น ไม่ต้องลงทะเบียนซ้ำทุกหน้า

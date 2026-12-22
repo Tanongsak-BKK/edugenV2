@@ -6,6 +6,7 @@ Firestore ปลอม · ไม่เสียเงิน
 - เพิ่มข้อใหม่ลงชุดได้ ข้อต่อท้ายชุด
 ของใหม่: ลบชุด = ลบข้อ · ลบข้อทีละข้อ · เก็บจากผลสอบด้วย {docId, qid} · ที่มาอยู่ได้แม้ลบเอกสาร
 """
+import fitz
 import pytest
 from fastapi.testclient import TestClient
 
@@ -326,3 +327,24 @@ def test_export_set_pdf_names_and_order(db, client, monkeypatch):
     r = client.post("/export/sets/ไม่มี", json={"showAnswers": False})
     assert r.status_code == 404 and r.json()["detail"]["code"] == "set_not_found"
 
+
+
+def _pdf_text(title, questions, show_answers=False):
+    data = export._render_pdf_quiz(title, questions, export.ExportOpts(showAnswers=show_answers))
+    with fitz.open(stream=data, filetype="pdf") as pdf:
+        return " ".join("".join(page.get_text() for page in pdf).replace("\xa0", " ").split())
+
+
+@pytest.mark.parametrize("text", [
+    "a<b และ b<c",                 # เคยพัง: ถูกอ่านเป็นแท็กตัวหนาที่ไม่ปิด
+    "แท็ก <b> ใช้ทำอะไร",
+    "List<int> คืออะไร",           # เคยหาย: <int>
+    "R&D คืออะไร",                 # เคยเพี้ยน: R&D;
+    "เขียน &lt; ใน HTML ได้อะไร",
+])
+def test_pdf_shows_special_characters_as_typed(text):
+    """PDF โชว์ < > & ตรงตามที่หน้าเว็บโชว์ ทั้งชื่อชุด โจทย์ และตัวเลือก"""
+    out = _pdf_text(f"ชุด {text}", [{**MCQ, "question": f"โจทย์ {text}", "choices": [f"ตัวเลือก {text}", "ข้าว"]}])
+    assert f"ชุด {text}" in out
+    assert f"โจทย์ {text}" in out
+    assert f"ตัวเลือก {text}" in out
