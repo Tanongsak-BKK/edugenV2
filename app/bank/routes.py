@@ -2,6 +2,7 @@ from fastapi import APIRouter, Body, Depends, HTTPException
 from typing import Optional
 from app.shared.security import get_current_user
 from app.bank.models import BankSetOut, BankSetListOut, BankQuestionOut, BankSetQuestionsOut
+from app.bank import attempt_service
 from app.bank import sets_service as sets
 
 sets_router = APIRouter()   # คลังข้อสอบ /bank/sets (รอบ ฉ · ทางเดิม /bank/questions /bank/quizzes ลบแล้วรอบ 4ค)
@@ -73,3 +74,12 @@ def update_set_question(setId: str, qId: str, body=Body(...), uid: str = Depends
 @sets_router.delete("/sets/{setId}/questions/{qId}")
 def delete_set_question(setId: str, qId: str, uid: str = Depends(get_current_user)):
     return _call(sets.delete_question, uid, setId, qId)
+
+
+# ---------------------------------------------------------------- ทำข้อสอบจากชุด (06-bank-quiz)
+
+@sets_router.post("/sets/{setId}/attempts", response_model=BankSetQuestionsOut)
+def submit_set_attempt(setId: str, body=Body(..., examples=[{"answers": {"Xk3…": "ก", "Yp7…": "true"}}]),
+                       uid: str = Depends(get_current_user)):
+    """ตรวจคำตอบทั้งชุด + จำคะแนนครั้งล่าสุด · ตอบกลับรูปเดียวกับ GET /questions · ข้อในชุดเปลี่ยน = 409 set_changed"""
+    return _call(attempt_service.submit, uid, setId, body)
