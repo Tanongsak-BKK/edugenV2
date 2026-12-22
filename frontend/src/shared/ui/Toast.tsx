@@ -33,10 +33,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {item && (
           <div
             key={item.id}
-            className="fixed left-1/2 bottom-7 z-70 -translate-x-1/2 flex items-center gap-2.5 max-w-[calc(100vw-40px)] px-5.5 py-3 rounded-lg bg-ink text-white font-medium animate-toast-in"
+            className="fixed left-1/2 bottom-7 z-70 -translate-x-1/2 flex items-center gap-2.5 w-max max-w-[min(640px,calc(100vw-40px))] px-5.5 py-3 rounded-lg bg-ink text-white font-medium animate-toast-in"
           >
             {item.kind === "done" && <Icon name="check" />}
-            {item.message}
+            <span className="line-clamp-3 [overflow-wrap:anywhere]">{item.message}</span>
           </div>
         )}
       </div>

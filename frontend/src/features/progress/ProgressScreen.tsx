@@ -5,13 +5,14 @@
 // - ทุกเล่มที่ทำข้อสอบแล้ว (ใช้ล่าสุดก่อน): คะแนนล่าสุด + ▲▼ เทียบรอบ "ทำทั้งชุด" 2 ครั้งล่าสุด → [ดูข้อสอบ]
 // - สภาพ: กำลังโหลด (แถบเทา) · พัง + ลองใหม่ (ไม่โชว์ "ว่าง" ตอนพัง) · ยังไม่ได้ทำข้อสอบ
 // กดชื่อเล่มไม่กางกราฟในหน้านี้ เพราะกราฟรายเล่มอยู่ในแท็บข้อสอบแล้ว (ข้อ 6.2 ปรับจากแผนเพื่อน)
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { FileBadge } from "@/features/documents/labels";
 import { errorText } from "@/shared/api/errors";
 import { whenShort } from "@/shared/format";
 import { Button, ButtonLink } from "@/shared/ui/Button";
 import { Chip } from "@/shared/ui/Chip";
 import { Icon } from "@/shared/ui/Icon";
+import { CountUp } from "@/shared/ui/motion";
 import { Skeleton } from "@/shared/ui/Skeleton";
 import { EmptyState, ErrorState } from "@/shared/ui/StatusBox";
 import { percent, useProgress, type NeedReview, type Progress, type ProgressBook, type ProgressTotals, type Trend } from "./api";
@@ -82,15 +83,15 @@ function Cards({ totals }: { totals: ProgressTotals }) {
     <ul className="grid grid-cols-3 gap-4 max-md:grid-cols-1" aria-label="ภาพรวม">
       <li className={`${CARD} bg-sky-tint border-sky-dk shadow-sky-dk`}>
         <span className="font-medium">ทำข้อสอบแล้ว</span>
-        <span><b className={BIG}>{totals.books}</b> เล่ม</span>
+        <span><b className={BIG}><CountUp value={totals.books} /></b> เล่ม</span>
       </li>
       <li className={`${CARD} bg-pink-tint border-pink-dk shadow-pink-dk`}>
         <span className="font-medium">คะแนนล่าสุดรวมทุกเล่ม</span>
-        <span>ถูก <b className={BIG}>{totals.score}</b> จาก {totals.total} ข้อ{pct != null && <> ({pct}%)</>}</span>
+        <span>ถูก <b className={BIG}><CountUp value={totals.score} /></b> จาก {totals.total} ข้อ{pct != null && <> ({pct}%)</>}</span>
       </li>
       <li className={`${CARD} ${clear ? "bg-mint-tint border-mint-dk shadow-mint-dk" : "bg-sun-tint border-sun-dk shadow-sun-dk"}`}>
         <span className="font-medium">รอทบทวน</span>
-        <span><b className={BIG}>{totals.pending}</b> ช่วง{clear && " · ไม่มีช่วงค้าง"}</span>
+        <span><b className={BIG}><CountUp value={totals.pending} /></b> ช่วง{clear && " · ไม่มีช่วงค้าง"}</span>
       </li>
     </ul>
   );
@@ -172,7 +173,8 @@ function TrendMark({ trend }: { trend: Trend }) {
   const up = trend === "up";
   const words = up ? "ดีขึ้นจากรอบทำทั้งชุดก่อนหน้า" : "ลดลงจากรอบทำทั้งชุดก่อนหน้า";
   return (
-    <span className={`font-semibold ${up ? "text-good" : "text-bad"}`} title={words}>
+    // เด้งเข้ามาหลังเลขในการ์ดเริ่มนับ (--d = หน่วง)
+    <span className={`inline-block animate-mark-in font-semibold ${up ? "text-good" : "text-bad"}`} title={words} style={{ "--d": "500ms" } as CSSProperties}>
       <span aria-hidden="true">{up ? "▲" : "▼"}</span>
       <span className="sr-only">{words}</span>
     </span>

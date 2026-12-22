@@ -13,6 +13,7 @@ import { Button, ButtonLink } from "@/shared/ui/Button";
 import { Icon } from "@/shared/ui/Icon";
 import { MoreMenu } from "@/shared/ui/MoreMenu";
 import { FieldError } from "@/shared/ui/Notice";
+import { rowDelay } from "@/shared/ui/motion";
 import { Skeleton } from "@/shared/ui/Skeleton";
 import { EmptyState, ErrorState } from "@/shared/ui/StatusBox";
 import { useToast } from "@/shared/ui/Toast";
@@ -65,7 +66,8 @@ export function DocsScreen() {
     body = (
       <>
         <ul className="border-t-2 border-soft">
-          {items.map((d) => <DocRow key={d.docId} doc={d} onDelete={() => setDeleting(d)} />)}
+          {/* หลังบ้านส่งครั้งละ 30 แถว · กด "ดูเพิ่ม" แล้วแถวชุดใหม่เริ่มไล่จากแถวแรกของชุด */}
+          {items.map((d, i) => <DocRow key={d.docId} doc={d} no={i % 30} onDelete={() => setDeleting(d)} />)}
         </ul>
         {moreFailed && errorCode(list.error) !== "bad_cursor" && (
           <FieldError className="justify-center mt-4">โหลดเพิ่มไม่สำเร็จ · {errorText(list.error)}</FieldError>
@@ -100,7 +102,7 @@ export function DocsScreen() {
   );
 }
 
-function DocRow({ doc, onDelete }: { doc: DocListItem; onDelete: () => void }) {
+function DocRow({ doc, no, onDelete }: { doc: DocListItem; no: number; onDelete: () => void }) {
   const [renaming, setRenaming] = useState(false);
   const link = useRef<HTMLAnchorElement>(null);
   // เปลี่ยนชื่อเสร็จ/ยกเลิก ช่องพิมพ์หายไป → ย้ายโฟกัสกลับมาที่ชื่อเอกสารในแถวเดิม
@@ -109,7 +111,7 @@ function DocRow({ doc, onDelete }: { doc: DocListItem; onDelete: () => void }) {
     window.setTimeout(() => link.current?.focus(), 0);
   };
   return (
-    <li className={ROW}>
+    <li className={`${ROW} animate-enter-up`} style={rowDelay(no)}>
       {renaming ? (
         <RenameBox doc={doc} onDone={endRename} />
       ) : (

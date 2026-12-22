@@ -22,10 +22,7 @@ export function AnalysisBox({ analysis, renderAction }: {
   return (
     <section aria-labelledby="analysis-title"
       className="grid gap-3 px-7 py-5.5 rounded-4xl bg-white border-[2.5px] border-ink shadow-edge-5 max-md:px-5">
-      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <h2 id="analysis-title" className="text-2xl">ผลวิเคราะห์ (ส่งครั้งที่ {analysis.round})</h2>
-        <p className="text-sm text-ink2">ช่วงที่ตอบผิดอย่างน้อย 1 ข้อ = พลาด</p>
-      </div>
+      <h2 id="analysis-title" className="text-2xl">ผลวิเคราะห์ (ส่งครั้งที่ {analysis.round})</h2>
 
       {weak.length > 0 && (
         <ul className="border-t-2 border-soft" aria-label={`ช่วงที่พลาด ${weak.length} ช่วง`}>
@@ -34,7 +31,7 @@ export function AnalysisBox({ analysis, renderAction }: {
       )}
 
       {good.length > 0 && (
-        <details className="group">
+        <details className="fold group">
           <summary className="inline-flex items-center gap-2 cursor-pointer font-head font-medium select-none list-none [&::-webkit-details-marker]:hidden">
             <Icon name="next" size={20} className="transition-transform group-open:rotate-90" />
             <VerdictTag ok word="ทำได้ดี" />

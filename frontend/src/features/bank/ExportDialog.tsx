@@ -93,8 +93,8 @@ function Body({ target, onClose }: { target: ExportTarget; onClose: () => void }
 
       <div className="grid gap-1.5">
         <p className="text-ink2 text-sm">ชื่อไฟล์ที่จะได้</p>
-        <p className="flex gap-2.5 items-center px-3.5 py-3 rounded-md bg-wash border-2 border-line font-medium [overflow-wrap:anywhere]">
-          <Icon name="file" />{name}
+        <p className="flex gap-2.5 items-center px-3.5 py-3 rounded-md bg-wash border-2 border-line font-medium">
+          <Icon name="file" /><span className="line-clamp-2 [overflow-wrap:anywhere]" title={name}>{name}</span>
         </p>
       </div>
 

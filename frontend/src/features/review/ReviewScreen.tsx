@@ -1,6 +1,6 @@
 "use client";
 // หน้าทบทวน 1 ช่วง (05-plan07 ข้อ 5.2 / 5.5) · เปิดแทนเนื้อในแท็บข้อสอบ ปุ่ม "กลับไปผลวิเคราะห์" กลับที่เดิม
-// สภาพ: กำลังโหลด · โหลดไม่สำเร็จ · กำลังออกข้อ (ขั้น ออกปรนัย → ออกถูก/ผิด) · ออกไม่สำเร็จ (ลองใหม่ได้ สิทธิ์ยังอยู่)
+// สภาพ: กำลังโหลด · โหลดไม่สำเร็จ · กำลังออกข้อ (ขั้นเดียว "ออกข้อสอบ") · ออกไม่สำเร็จ (ลองใหม่ได้ สิทธิ์ยังอยู่)
 //       · ก่อนตรวจ (เลือกคำตอบ บันทึกทันที) · หลังตรวจ (ปรนัยที่ผิด ขีดฆ่าตัวที่เลือกแล้วเลือกใหม่ · ถูก/ผิดที่ผิด เฉลยทันที)
 //       · จบแล้ว (ครั้งแรกถูกกี่ข้อ + คำอธิบายทุกข้อ) · เปิดจาก "ทบทวนแล้ว" = หน้าเดียวกันแบบอ่านอย่างเดียว
 // คำอธิบายของข้อที่ยังไม่จบรอโชว์ตอนจบ (กันกดไล่ตัวเลือกโดยไม่อ่าน) ยกเว้นถูก/ผิดที่ตอบผิด
@@ -18,7 +18,7 @@ import { JOB_REASON, LETTERS, quizKeys } from "@/features/quiz/api";
 import { VerdictTag } from "@/features/quiz/parts";
 import {
   checkReview, putRange, retryReview, REVIEW_START_ERROR, reviewKeys, useReview, useReviewDraft, useStartReview,
-  type ReviewJob, type ReviewQuestion, type ReviewRange,
+  type ReviewQuestion, type ReviewRange,
 } from "./api";
 import { isRightAnswer, questionDone } from "./state";
 
@@ -45,10 +45,8 @@ const RETRY_ERROR: Record<string, string> = {
   bad_answer: "คำตอบไม่ถูกต้อง",
 };
 
-const STEPS = [
-  { key: "mcq", label: "ออกปรนัย 2 ข้อ" },
-  { key: "tf", label: "ออกถูก/ผิด 2 ข้อ" },
-];
+// หลังบ้านบอกขั้น mcq → tf แต่หน้าเว็บโชว์รวมเป็นขั้นเดียว (เจ้าของสั่ง 2026-12-22)
+const STEPS: StepItem[] = [{ key: "make", label: "ออกข้อสอบ", state: "now" }];
 
 export function ReviewScreen({ docId, chunk, onBack }: { docId: string; chunk: number; onBack: () => void }) {
   const qc = useQueryClient();
@@ -121,10 +119,10 @@ export function ReviewScreen({ docId, chunk, onBack }: { docId: string; chunk: n
       return (
         <div className="grid gap-5">
           <div>{back}</div>
-          <RunningState label="กำลังออกข้อทบทวน" startedAt={job.startedAt} title="ข้อทบทวน 4 ข้อ (ปรนัย 2 · ถูก/ผิด 2)"
-            steps={runSteps(job)} color="pink">
+          <RunningState label="กำลังออกข้อทบทวน" startedAt={job.startedAt} title="กำลังออกข้อสอบสำหรับทบทวน"
+            steps={STEPS} color="pink">
             {review.isError && <p className="text-ink2">เช็กสถานะไม่สำเร็จชั่วคราว ระบบจะลองใหม่เอง</p>}
-            <p className="text-ink2">กรุณารอสักครู่ ออกเฉพาะจากช่วงนี้ ระดับปานกลาง</p>
+            <p className="text-ink2">กรุณารอสักครู่</p>
           </RunningState>
         </div>
       );
@@ -377,10 +375,4 @@ function Choices({ q, checked, busy, onPick }: { q: ReviewQuestion; checked: boo
 
 function tfText(v: string): string {
   return v.toLowerCase() === "true" ? "จริง" : "เท็จ";
-}
-
-/** ขั้นตาม job.step: mcq → tf · ยังไม่มี step = เพิ่งเริ่ม ถือว่าอยู่ขั้นแรก */
-function runSteps(job: ReviewJob): StepItem[] {
-  const at = Math.max(0, STEPS.findIndex((s) => s.key === (job.step ?? "mcq")));
-  return STEPS.map((s, i) => ({ ...s, state: i < at ? "done" : i === at ? "now" : "wait" }));
 }

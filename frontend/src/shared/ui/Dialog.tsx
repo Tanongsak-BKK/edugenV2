@@ -61,12 +61,22 @@ export function Dialog({ open, onClose, title, alert = false, busy = false, chil
     >
       <div
         ref={box}
-        className="grid gap-4 w-full max-w-[560px] max-h-[calc(100vh-40px)] overflow-auto p-7.5 bg-white border-[2.5px] border-ink rounded-4xl shadow-edge-8 shadow-ink animate-pop"
+        className="grid grid-cols-1 gap-4 w-full max-w-[560px] max-h-[calc(100vh-40px)] overflow-auto p-7.5 max-md:p-5 max-md:gap-3 bg-white border-[2.5px] border-ink rounded-4xl shadow-edge-8 shadow-ink animate-pop"
         role={alert ? "alertdialog" : "dialog"} aria-modal="true" aria-labelledby={titleId}
       >
-        <h2 id={titleId} className="text-[1.4rem]">{title}</h2>
+        <h2 id={titleId} className="text-[1.4rem] line-clamp-2 [overflow-wrap:anywhere]">{title}</h2>
         {children}
       </div>
+    </div>
+  );
+}
+
+/** กล่องบอกว่ากำลังลบชิ้นไหน (ไอคอน + ชื่อ) · ชื่อยาวโชว์ 2 บรรทัดแล้วเป็น "…" ชี้เมาส์ค้างดูชื่อเต็มได้ */
+export function DialogItem({ badge, name }: { badge: ReactNode; name: string }) {
+  return (
+    <div className="flex gap-3 items-center px-3.5 py-2.5 rounded-2xl bg-wash border-2 border-line">
+      {badge}
+      <b className="min-w-0 font-head font-medium text-base leading-[1.45] line-clamp-2 [overflow-wrap:anywhere]" title={name}>{name}</b>
     </div>
   );
 }

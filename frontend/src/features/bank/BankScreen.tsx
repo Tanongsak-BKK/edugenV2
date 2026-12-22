@@ -12,10 +12,11 @@ import { errorCode } from "@/shared/api/client";
 import { errorText } from "@/shared/api/errors";
 import { whenShort } from "@/shared/format";
 import { Button } from "@/shared/ui/Button";
-import { Dialog, DialogActions } from "@/shared/ui/Dialog";
+import { Dialog, DialogActions, DialogItem } from "@/shared/ui/Dialog";
 import { Icon } from "@/shared/ui/Icon";
 import { MoreMenu } from "@/shared/ui/MoreMenu";
 import { ErrorBox, FieldError, NoteBox } from "@/shared/ui/Notice";
+import { rowDelay } from "@/shared/ui/motion";
 import { Skeleton } from "@/shared/ui/Skeleton";
 import { EmptyState, ErrorState } from "@/shared/ui/StatusBox";
 import { useToast } from "@/shared/ui/Toast";
@@ -74,8 +75,8 @@ export function BankScreen() {
   } else {
     body = (
       <ul className="border-t-2 border-soft">
-        {items.map((s) => (
-          <SetRow key={s.setId} set={s} fresh={s.setId === fresh}
+        {items.map((s, i) => (
+          <SetRow key={s.setId} set={s} no={i} fresh={s.setId === fresh}
             onExport={() => setExporting({ setId: s.setId, title: s.title })}
             onDelete={() => setDeleting(s)} />
         ))}
@@ -151,28 +152,31 @@ function NewSetForm({ onCreated, disabled }: { onCreated: (setId: string) => voi
   );
 }
 
-/** ปกชุด: กระดาษ 3 แผ่นซ้อนกัน (ชมพู เหลือง ขาว) */
+/** ปกชุด: กระดาษ 3 แผ่นซ้อนกัน (ชมพู เหลือง ขาว) · ชี้ที่ชื่อชุด (group ของลิงก์) = คลี่ออกเหมือนพัด */
+const SHEET = "absolute w-10 h-11 rounded-[9px] border-2 border-ink origin-bottom transition-[rotate,translate] duration-300 ease-[cubic-bezier(.3,1.6,.5,1)]";
 function StackBadge() {
   return (
     <span className="relative size-13 flex-none" aria-hidden="true">
-      <span className="absolute left-2.5 top-0 w-10 h-11 rounded-[9px] border-2 border-ink bg-pink" />
-      <span className="absolute left-1.25 top-1 w-10 h-11 rounded-[9px] border-2 border-ink bg-sun" />
-      <span className="absolute left-0 top-2 w-10 h-11 rounded-[9px] border-2 border-ink bg-white" />
+      <span className={`${SHEET} left-2.5 top-0 bg-pink motion-safe:group-hover:rotate-12 motion-safe:group-hover:translate-x-0.5`} />
+      <span className={`${SHEET} left-1.25 top-1 bg-sun motion-safe:group-hover:rotate-3`} />
+      <span className={`${SHEET} left-0 top-2 bg-white motion-safe:group-hover:-rotate-6`} />
     </span>
   );
 }
 
-function SetRow({ set, fresh, onExport, onDelete }: {
-  set: BankSet; fresh: boolean; onExport: () => void; onDelete: () => void;
+function SetRow({ set, no, fresh, onExport, onDelete }: {
+  set: BankSet; no: number; fresh: boolean; onExport: () => void; onDelete: () => void;
 }) {
   const [renaming, setRenaming] = useState(false);
+  // เลือกตอนแถวโผล่ครั้งแรกครั้งเดียว: สร้างชุดถัดไปแล้วแถวเก่าไม่เล่นซ้ำ
+  const [enter] = useState(fresh ? "animate-rise" : "animate-enter-up");
   const link = useRef<HTMLAnchorElement>(null);
   const endRename = () => {
     setRenaming(false);
     window.setTimeout(() => link.current?.focus(), 0);
   };
   return (
-    <li className={fresh ? `${ROW} animate-rise` : ROW}>
+    <li className={`${ROW} ${enter}`} style={rowDelay(no)}>
       {renaming ? (
         <RenameBox set={set} onDone={endRename} />
       ) : (
@@ -286,7 +290,8 @@ function DeleteSetDialog({ set, onClose, onDeleted }: { set: BankSet | null; onC
   const n = set?.questionCount ?? 0;
 
   return (
-    <Dialog open={!!set} onClose={close} alert busy={del.isPending} title={<>ลบชุด “{set?.title}” ใช่ไหม</>}>
+    <Dialog open={!!set} onClose={close} alert busy={del.isPending} title="ลบชุดนี้ใช่ไหม">
+      {set && <DialogItem badge={<StackBadge />} name={set.title} />}
       <p>{n > 0 ? <>ข้อสอบ <b className="font-semibold">{n} ข้อ</b> ในชุดนี้จะถูกลบไปด้วย และกู้คืนไม่ได้</> : "ชุดนี้ยังไม่มีข้อสอบ ลบแล้วกู้คืนไม่ได้"}</p>
       {/* nowrap: เบราว์เซอร์ตัดคำไทยเป็น "ผลกระ / ทบ" ที่ 853×480 */}
       <NoteBox icon="file">เอกสารต้นทางและข้อสอบในหน้าเอกสารไม่ได้รับ<span className="whitespace-nowrap">ผลกระทบ</span></NoteBox>

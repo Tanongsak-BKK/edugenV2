@@ -103,6 +103,15 @@
   --animate-hop: hop 1s ease-in-out infinite;                       /* ถาม-ตอบ: จุดสามจุดตอนรอคำตอบ (แต่ละจุดหน่วงไม่เท่ากัน) */
   --animate-rise: rise .25s ease-out;                               /* ถาม-ตอบ: คำถาม/คำตอบใหม่เลื่อนขึ้นมา (เฉพาะอันที่เพิ่งถาม) */
 
+  --animate-enter-up: enter-up .5s cubic-bezier(.2, .8, .3, 1) backwards; /* หน้าแรก: แต่ละส่วนเลื่อนขึ้นมาทีละส่วนตอนเปิดหน้า (หน่วงด้วย [animation-delay:…]) */
+  --animate-grow: grow .55s cubic-bezier(.2, .8, .3, 1) backwards;   /* กราฟคะแนน: แท่งโตจากพื้น (คู่กับ origin-bottom) */
+  --animate-ring: draw .6s ease-out .9s forwards;                    /* คะแนนเต็ม: วงปากกาขีดรอบคะแนนหลังเลขนับจบ */
+  /* สติกเกอร์หน้าแรกขยับตลอด (ที่เดียวในเว็บที่วนโดยไม่มีงานรอ · 02 ข้อ 4.5) · ไอคอน 4 ใบใช้รอบ 10 วิเท่ากัน เล่นจริงแค่ช่วงต้นรอบ */
+  --animate-float: float 3.6s ease-in-out infinite;
+  --animate-stk-write: stk-write 10s ease-in-out infinite;
+  --animate-stk-type: stk-type 10s ease-in-out infinite;
+  --animate-stk-scribble: stk-scribble 10s ease-in-out infinite;
+
   @keyframes slide { 0% { left: -35% } 100% { left: 100% } }
   @keyframes beat { 50% { scale: 1.08 } }
   @keyframes draw { to { stroke-dashoffset: 0 } }
@@ -117,6 +126,12 @@
   @keyframes toast-in { from { scale: .94; opacity: 0 } }
   @keyframes enter-right { from { opacity: 0; translate: 40px 0 } }
   @keyframes enter-left { from { opacity: 0; translate: -40px 0 } }
+  @keyframes enter-up { from { opacity: 0; translate: 0 18px } }
+  @keyframes grow { from { scale: 1 0 } }
+  @keyframes float { 50% { translate: 0 -6px } }
+  @keyframes stk-write { 0% { stroke-dashoffset: 0 } 4% { stroke-dashoffset: -1.2 } 4.01% { stroke-dashoffset: 1.2 } 11%, 100% { stroke-dashoffset: 0 } }
+  @keyframes stk-type { 0%, 6%, 12%, 100% { translate: 0 } 3%, 9% { translate: 0 -2.5px } }
+  @keyframes stk-scribble { 0%, 15%, 100% { translate: 0; rotate: 0deg } 3%, 9% { translate: -1.5px 1px; rotate: -7deg } 6%, 12% { translate: 2px 0; rotate: 5deg } }
   @keyframes mark-in { from { scale: .5; opacity: 0 } }
   @keyframes hop { 0%, 60%, 100% { translate: 0 } 30% { translate: 0 -7px } }
   @keyframes rise { from { opacity: 0; translate: 0 8px } }
@@ -130,6 +145,16 @@
   margin-inline: auto;
   padding-inline: 28px;
   @media (width < 900px) { padding-inline: 18px }
+}
+
+/* กล่องพับ (<details className="fold">): เนื้อหาค่อย ๆ กาง/หุบ · เบราว์เซอร์ที่ยังไม่รองรับ = กาง/หุบทันทีเหมือนเดิม */
+@utility fold {
+  interpolate-size: allow-keywords;
+  &::details-content { height: 0; overflow: clip }
+  &[open]::details-content { height: auto }
+  @media (prefers-reduced-motion: no-preference) {
+    &::details-content { transition: height .3s ease-out, content-visibility .3s allow-discrete }
+  }
 }
 
 @layer base {
@@ -147,6 +172,6 @@
   :focus-visible { outline: 3px solid var(--color-blue); outline-offset: 3px; border-radius: 6px }
 
   @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important }
+    *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important }
   }
 }

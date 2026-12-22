@@ -4,8 +4,9 @@
 // - แท่ง "ทำทั้งชุด" สีชมพูเข้ม · "+N ข้อ" ชมพูกลาง · การส่งก่อนมีป้าย (ไม่มี kind) สีเทา ไม่มีคำกำกับ
 //   สีคู่นี้ผ่านตัวตรวจของ skill dataviz (คนตาบอดสีแยกได้ · ตัดกับพื้นขาวเกิน 3:1) และมีคำเขียนกำกับเสมอ
 // - ส่งหลายครั้งจนล้นความกว้าง = เลื่อนซ้ายขวาได้ เปิดมาที่ครั้งล่าสุด
+// - เลื่อนจอมาเห็นกราฟแล้ว แท่งโตจากพื้นทีละแท่ง (ครั้งเดียว)
 // - วาดด้วย div ไม่เพิ่มไลบรารี
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { whenShort } from "@/shared/format";
 import type { QuizSubmit } from "./api";
 
@@ -36,6 +37,20 @@ export function ScoreChart({ submits }: { submits: QuizSubmit[] }) {
     if (el) el.scrollLeft = el.scrollWidth;
   }, [submits.length]);
 
+  // กราฟอยู่ล่างจอ → รอให้เห็นก่อนค่อยเล่น ไม่งั้นเล่นจบก่อนผู้ใช้เลื่อนมาถึง
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const io = new IntersectionObserver((es) => {
+      if (!es.some((e) => e.isIntersecting)) return;
+      setSeen(true);
+      io.disconnect();
+    }, { threshold: 0.5 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
   const both = submits.some((s) => s.kind === "full") && submits.some((s) => s.kind === "add");
   const summary = submits
     .map((s) => `ครั้งที่ ${s.no}${tagOf(s) ? ` ${tagOf(s)}` : ""} ได้ ${s.score} จาก ${s.total}`)
@@ -64,7 +79,7 @@ export function ScoreChart({ submits }: { submits: QuizSubmit[] }) {
             <span className="absolute right-1.5 top-0 -translate-y-1/2">100%</span>
             <span className="absolute right-1.5 top-1/2 -translate-y-1/2">50%</span>
           </div>
-          {submits.map((s) => {
+          {submits.map((s, i) => {
             const pct = s.total > 0 ? s.score / s.total : 0;
             const when = whenShort(s.at);
             const tag = tagOf(s);
@@ -78,8 +93,8 @@ export function ScoreChart({ submits }: { submits: QuizSubmit[] }) {
                   <span className="absolute inset-x-0 top-0 border-t border-soft" aria-hidden="true" />
                   <span className="absolute inset-x-0 top-1/2 border-t border-soft" aria-hidden="true" />
                   <span
-                    className={`relative w-6 rounded-t-[4px] transition-[filter] group-hover:brightness-110 ${BAR[kindOf(s)]}`}
-                    style={{ height: `${pct * 100}%` }}
+                    className={`relative w-6 rounded-t-[4px] origin-bottom transition-[filter] group-hover:brightness-110 ${BAR[kindOf(s)]} ${seen ? "animate-grow" : "motion-safe:scale-y-0"}`}
+                    style={{ height: `${pct * 100}%`, animationDelay: `${Math.min(90, 700 / submits.length) * i}ms` }}
                   />
                 </div>
                 <p className="mt-1.5 grid text-sm text-center leading-snug" aria-hidden="true">

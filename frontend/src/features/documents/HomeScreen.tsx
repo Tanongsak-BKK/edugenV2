@@ -10,7 +10,7 @@ import { errorCode } from "@/shared/api/client";
 import { useAuth } from "@/shared/auth/AuthProvider";
 import { whenShort } from "@/shared/format";
 import { Button, ButtonLink } from "@/shared/ui/Button";
-import { Icon, type IconName } from "@/shared/ui/Icon";
+import { Icon } from "@/shared/ui/Icon";
 import { Mark } from "@/shared/ui/Mark";
 import { FieldError } from "@/shared/ui/Notice";
 import { BIG_BLUE, BigIcon } from "@/shared/ui/StatusBox";
@@ -18,6 +18,7 @@ import {
   createFromPdf, createFromText, docKeys, MAX_PDF_BYTES, MAX_TEXT_CHARS, useDocumentList, type DocCreated,
 } from "./api";
 import { FileBadge, StatusChips } from "./labels";
+import { StickerIcon, type StickerName } from "./StickerIcon";
 import { uploadErrorView } from "./uploadErrors";
 import { UploadDone, UploadFailed, UploadRunning, type UploadKind } from "./UploadWait";
 
@@ -30,22 +31,31 @@ type Job =
 const RETRYABLE = new Set(["network", "save_failed", "db_unavailable"]);
 
 // สติกเกอร์ 4 เครื่องมือ: เด้งเข้ามาทีละอันครั้งเดียวตอนเปิดหน้า เอียงไม่เท่ากัน (--r) ช้ากว่ากันทีละนิด
+// เด้งเข้าครบแล้วลอยขึ้นลงเบา ๆ ตลอด (float = รอบไม่เท่ากัน ใบจึงไม่ขึ้นลงพร้อมกัน) · ไอคอนผลัดกันเล่นอยู่ใน StickerIcon
 // tone = พื้น + ขอบ + เงา (สีเข้มของเครื่องมือ) · edge = ขอบกล่องไอคอนขาว
-const STICKERS: { icon: IconName; label: string; tone: string; edge: string; motion: string }[] = [
-  { icon: "sum", label: "สรุป", tone: "bg-sun border-sun-dk shadow-sun-dk", edge: "border-sun-dk", motion: "[--r:-4deg] [animation-delay:.5s]" },
-  { icon: "quiz", label: "ข้อสอบ", tone: "bg-pink border-pink-dk shadow-pink-dk", edge: "border-pink-dk", motion: "[--r:3deg] [animation-delay:.62s]" },
-  { icon: "qa", label: "ถาม-ตอบ", tone: "bg-sky border-sky-dk shadow-sky-dk", edge: "border-sky-dk", motion: "[--r:2deg] [animation-delay:.74s]" },
-  { icon: "note", label: "โน้ต", tone: "bg-mint border-mint-dk shadow-mint-dk", edge: "border-mint-dk", motion: "[--r:-3deg] [animation-delay:.86s]" },
+const STICKERS: { icon: StickerName; label: string; tone: string; edge: string; motion: string; float: string }[] = [
+  { icon: "sum", label: "สรุป", tone: "bg-sun border-sun-dk shadow-sun-dk", edge: "border-sun-dk", motion: "[--r:-4deg] [animation-delay:.5s]", float: "[animation-duration:3.6s] [animation-delay:1.1s]" },
+  { icon: "quiz", label: "ข้อสอบ", tone: "bg-pink border-pink-dk shadow-pink-dk", edge: "border-pink-dk", motion: "[--r:3deg] [animation-delay:.62s]", float: "[animation-duration:4.3s] [animation-delay:1.7s]" },
+  { icon: "qa", label: "ถาม-ตอบ", tone: "bg-sky border-sky-dk shadow-sky-dk", edge: "border-sky-dk", motion: "[--r:2deg] [animation-delay:.74s]", float: "[animation-duration:4s] [animation-delay:2.3s]" },
+  { icon: "note", label: "โน้ต", tone: "bg-mint border-mint-dk shadow-mint-dk", edge: "border-mint-dk", motion: "[--r:-3deg] [animation-delay:.86s]", float: "[animation-duration:4.7s] [animation-delay:1.4s]" },
 ];
 
 // สติกเกอร์: จอปกติเป็นก้อนสูง ไอคอนบนคำล่าง · จอแคบ/ซูม 150% เป็นแถวเตี้ย ไอคอน+คำบรรทัดเดียว ให้กล่องอัปโหลดขึ้นมาใกล้จอแรก
+// เอาเมาส์ชี้ (ชี้ที่ช่องนอกซึ่งอยู่นิ่ง กันสั่นตรงขอบ): หมุนกลับมาตั้งตรง + ยกขึ้น · เอาเมาส์ออกแล้วเอียงกลับ · ระหว่างชี้หยุดลอย
 const STK =
+  "h-full transition-[rotate,translate,box-shadow] duration-300 ease-[cubic-bezier(.3,1.6,.5,1)] " +
+  "motion-safe:group-hover:[rotate:calc(var(--r)*-1)] motion-safe:group-hover:-translate-y-1.5 motion-safe:group-hover:shadow-edge-8 " +
   "grid gap-2 justify-items-start p-4 border-[2.5px] rounded-3xl shadow-edge-6 font-head font-medium text-lg " +
   "opacity-0 [transform:rotate(var(--r))] animate-stick " +
   "max-md:grid-cols-[auto_1fr] max-md:items-center max-md:px-2.5 max-md:py-2 max-md:text-[.95rem] max-md:rounded-xl max-md:shadow-edge-4";
 
 // สลับ ไฟล์ PDF / พิมพ์เอง
 const SEG = "inline-flex gap-2.5 mb-4";
+// สลับแล้วเนื้อหาเลื่อนเข้ามาจากฝั่งของปุ่มที่กด (แบบเดียวกับหน้าเข้าสู่ระบบ)
+const ENTER: Record<UploadKind, string> = { pdf: "animate-enter-left", text: "animate-enter-right" };
+
+// เอกสารล่าสุด: เลื่อนขึ้นมาทีละแถว
+const ROW_DELAY = ["[animation-delay:.08s]", "[animation-delay:.16s]", "[animation-delay:.24s]"];
 
 const sleep = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
 const isPdfName = (name: string) => /\.pdf$/i.test(name.trim());
@@ -56,6 +66,7 @@ export function HomeScreen() {
   const qc = useQueryClient();
 
   const [mode, setMode] = useState<UploadKind>("pdf");
+  const [switched, setSwitched] = useState(false); // เคยกดสลับแล้ว (เปิดหน้าครั้งแรกไม่ต้องเลื่อนข้าง)
   const [text, setText] = useState("");
   const [over, setOver] = useState(false);
   const [pickError, setPickError] = useState<string | null>(null);
@@ -86,6 +97,12 @@ export function HomeScreen() {
     } catch (error) {
       if (alive.current) setJob({ phase: "error", kind, name, error, run });
     }
+  };
+
+  const switchTo = (m: UploadKind) => {
+    if (m === mode) return;
+    setSwitched(true);
+    setMode(m);
   };
 
   // ---------- PDF
@@ -145,42 +162,48 @@ export function HomeScreen() {
   }
 
   return (
-    <main>
+    <main className="overflow-x-clip">
       <section className="wrap max-w-hero grid grid-cols-[1fr_300px] gap-10 items-center pt-14 max-md:grid-cols-1 max-md:gap-6 max-md:pt-8">
         <div>
-          <h1 className="text-[2.9rem] leading-tight max-w-[15ch] max-md:text-[2.3rem]">อัปโหลดชีท แล้วได้ทั้ง<Mark delay={400}>สรุป</Mark>และ<Mark color="pink" delay={660}>ข้อสอบ</Mark></h1>
-          <p className="mt-4.5 text-xl max-w-[44ch] text-ink2">ใช้ไฟล์ PDF หรือพิมพ์เนื้อหาเองก็ได้ EduGen แบ่งเนื้อหาเป็นเรื่อง สรุปพร้อมเลขหน้า ออกข้อสอบ และตอบคำถามจากเอกสารของคุณ</p>
+          <h1 className="animate-enter-up text-[2.9rem] leading-tight max-w-[15ch] max-md:text-[2.3rem]">อัปโหลดชีท แล้วได้ทั้ง<Mark delay={400}>สรุป</Mark>และ<Mark color="pink" delay={660}>ข้อสอบ</Mark></h1>
+          <p className="animate-enter-up [animation-delay:.12s] mt-4.5 text-xl max-w-[44ch] text-ink2">ใช้ไฟล์ PDF หรือพิมพ์เนื้อหาเองก็ได้ EduGen แบ่งเนื้อหาเป็นเรื่อง สรุปพร้อมเลขหน้า ออกข้อสอบ และตอบคำถามจากเอกสารของคุณ</p>
         </div>
-        <div className="grid grid-cols-2 gap-4 max-md:grid-cols-4 max-md:gap-2.5 max-sm:grid-cols-2" aria-hidden="true">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-5.5 max-md:grid-cols-4 max-md:gap-2.5 max-sm:grid-cols-2 max-sm:gap-y-4" aria-hidden="true">
           {STICKERS.map((k) => (
-            <div key={k.icon} className={`${STK} ${k.tone} ${k.motion}`}>
-              <span className={`size-11 rounded-lg grid place-items-center bg-white border-2 max-md:size-8.5 max-md:rounded-sm ${k.edge}`}>
-                <Icon name={k.icon} />
-              </span>
-              {k.label}
+            <div key={k.icon} className="group cursor-default">
+              <div className={`h-full animate-float group-hover:[animation-play-state:paused] ${k.float}`}>
+                <div className={`${STK} ${k.tone} ${k.motion}`}>
+                  <span className={`size-11 rounded-lg grid place-items-center bg-white border-2 max-md:size-8.5 max-md:rounded-sm ${k.edge}`}>
+                    <StickerIcon name={k.icon} />
+                  </span>
+                  {k.label}
+                </div>
+              </div>
             </div>
           ))}
         </div>
       </section>
 
-      <section className="max-w-hero mx-auto mt-11 px-7 max-md:mt-8 max-md:px-4.5" aria-label="สร้างเอกสารใหม่">
+      <section className="animate-enter-up [animation-delay:.24s] max-w-hero mx-auto mt-11 px-7 max-md:mt-8 max-md:px-4.5" aria-label="สร้างเอกสารใหม่">
         <div className={SEG} role="tablist" aria-label="วิธีใส่เนื้อหา">
-          <Button size="sm" role="tab" aria-selected={mode === "pdf"} onClick={() => setMode("pdf")}><Icon name="file" />ไฟล์ PDF</Button>
-          <Button size="sm" role="tab" aria-selected={mode === "text"} onClick={() => setMode("text")}><Icon name="type" />พิมพ์เอง</Button>
+          <Button size="sm" role="tab" aria-selected={mode === "pdf"} onClick={() => switchTo("pdf")}><Icon name="file" />ไฟล์ PDF</Button>
+          <Button size="sm" role="tab" aria-selected={mode === "text"} onClick={() => switchTo("text")}><Icon name="type" />พิมพ์เอง</Button>
         </div>
 
+        <div key={mode} className={switched ? ENTER[mode] : undefined}>
         {mode === "pdf" ? (
           <div
             className={
-              "grid grid-cols-[auto_1fr_auto] gap-7 items-center px-9 py-8.5 border-3 rounded-5xl transition-colors duration-200 " +
+              "grid grid-cols-[auto_1fr_auto] gap-7 items-center px-9 py-8.5 border-3 rounded-5xl transition-[scale,background-color,border-color] duration-300 ease-[cubic-bezier(.3,1.6,.5,1)] " +
               "max-md:grid-cols-1 max-md:justify-items-start max-md:p-6.5 " +
-              (over ? "bg-blue-tint border-blue border-solid" : "border-dashed border-line")
+              (over ? "bg-blue-tint border-blue border-solid motion-safe:scale-[1.015]" : "border-dashed border-line")
             }
             onDragOver={(e) => { e.preventDefault(); if (!over) setOver(true); }}
             onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver(false); }}
             onDrop={onDrop}
           >
-            <BigIcon icon="upload" className={BIG_BLUE} />
+            {/* ลากไฟล์มาเหนือกล่อง: กล่องขยายนิดหนึ่ง ลูกศรเด้งขึ้น */}
+            <BigIcon icon="upload" className={`${BIG_BLUE} [&>svg]:transition-[translate] [&>svg]:duration-300 [&>svg]:ease-[cubic-bezier(.3,2.2,.5,1)]${over ? " motion-safe:[&>svg]:-translate-y-2" : ""}`} />
             <div>
               <b className="block font-head font-medium text-[1.35rem]">ลากไฟล์ PDF มาวางตรงนี้</b>
               <p className="text-ink2">อ่านทั้งข้อความและรูปในไฟล์</p>
@@ -211,6 +234,7 @@ export function HomeScreen() {
             </div>
           </div>
         )}
+        </div>
       </section>
 
       {session ? <RecentDocs /> : <div className="h-20" />}
@@ -225,16 +249,16 @@ function RecentDocs() {
   if (!items.length) return <div className="h-20" />;
   return (
     <section className="wrap max-w-hero mt-14 pb-20" aria-labelledby="recent-h">
-      <div className="flex items-baseline justify-between gap-4 mb-2">
+      <div className="animate-enter-up flex items-baseline justify-between gap-4 mb-2">
         <h2 id="recent-h">เอกสารล่าสุด</h2>
         <Link className="font-medium underline underline-offset-4" href="/docs">ดูทั้งหมด</Link>
       </div>
       <ul>
-        {items.map((d) => {
+        {items.map((d, i) => {
           const when = whenShort(d.updatedAt);
           const glue = /^(วันนี้|เมื่อวาน)/.test(when) ? "" : " ";
           return (
-            <li key={d.docId}>
+            <li key={d.docId} className={`animate-enter-up ${ROW_DELAY[i]}`}>
               <Link
                 className="grid grid-cols-[56px_1fr_auto] gap-4 items-center px-2 py-3.5 border-b-2 border-soft rounded-md hover:bg-wash"
                 href={`/docs/${d.docId}/summary`}

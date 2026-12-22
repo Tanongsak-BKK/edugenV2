@@ -21,6 +21,8 @@ const ANSWER_ERROR: Record<string, string> = {
   server: "เซิร์ฟเวอร์ขัดข้อง",
 };
 
+const ENTER = { left: "animate-enter-left", right: "animate-enter-right" } as const;
+
 export function QuizPlay({
   questions, all, submits, sub, saved, answerError, onChoose, onSave,
   submitting, submitError, onSubmit, canAdd, onAdd, onShowDone, onShowAnalysis,
@@ -51,7 +53,14 @@ export function QuizPlay({
     const i = questions.findIndex((q) => !q.userAnswer);
     return i === -1 ? questions.length - 1 : i;
   });
+  // ทิศที่โจทย์เลื่อนเข้ามา: ข้อถัดไปมาจากขวา ข้อก่อนมาจากซ้าย · null = เพิ่งเปิดหน้า ไม่เลื่อน
+  const [from, setFrom] = useState<"left" | "right" | null>(null);
   const at = Math.min(cur, n - 1);
+  const go = (i: number) => {
+    if (i === at) return;
+    setFrom(i > at ? "right" : "left");
+    setCur(i);
+  };
   const q = questions[at];
   const answered = questions.filter((x) => x.userAnswer).length;
   const last = at === n - 1;
@@ -74,13 +83,13 @@ export function QuizPlay({
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <h2 className="text-[1.35rem] mr-1">ข้อ {at + 1} จาก {n}</h2>
           <QuestionChips q={q} />
-          <span className="ml-auto"><SaveButton saved={saved.has(q.qid)} onClick={() => onSave(q)} /></span>
+          <span className="ml-auto"><SaveButton key={q.qid} saved={saved.has(q.qid)} onClick={() => onSave(q)} /></span>
         </div>
         {sub && <p className="-mt-2 text-sm text-ink2">{sub}</p>}
         <nav className="flex flex-wrap gap-1.5" aria-label="ไปที่ข้อ">
           {questions.map((x, i) => (
             <button
-              key={x.qid} type="button" onClick={() => setCur(i)}
+              key={x.qid} type="button" onClick={() => go(i)}
               aria-current={i === at ? "step" : undefined}
               aria-label={`ข้อ ${i + 1}${x.userAnswer ? " ตอบแล้ว" : ""}`}
               className={
@@ -98,7 +107,7 @@ export function QuizPlay({
         </div>
       </section>
 
-      <article className="grid gap-4" aria-labelledby={`q-${q.qid}`}>
+      <article key={q.qid} className={`grid gap-4${from ? ` ${ENTER[from]}` : ""}`} aria-labelledby={`q-${q.qid}`}>
         <p id={`q-${q.qid}`} className="font-head font-medium text-[1.55rem] leading-[1.45] whitespace-pre-line [overflow-wrap:anywhere] max-md:text-[1.35rem]">
           {q.question}
         </p>
@@ -109,7 +118,7 @@ export function QuizPlay({
       </article>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Button onClick={() => setCur(at - 1)} disabled={at === 0}><Icon name="back" />ข้อก่อน</Button>
+        <Button onClick={() => go(at - 1)} disabled={at === 0}><Icon name="back" />ข้อก่อน</Button>
         <span className="font-medium text-ink2" aria-live="polite">
           {done ? (last ? "ตอบครบแล้ว ส่งได้เลย" : "ตอบครบแล้ว ส่งได้ที่ข้อสุดท้าย") : `ตอบแล้ว ${answered} จาก ${n} ข้อ`}
         </span>
@@ -118,7 +127,7 @@ export function QuizPlay({
             {submitting ? "กำลังส่ง…" : done ? `ส่งคำตอบ ${n} ข้อ` : `ยังไม่ได้ตอบ ${n - answered} ข้อ`}
           </Button>
         ) : (
-          <Button tone="pink" onClick={() => setCur(at + 1)}>ข้อถัดไป<Icon name="next" /></Button>
+          <Button tone="pink" onClick={() => go(at + 1)}>ข้อถัดไป<Icon name="next" /></Button>
         )}
       </div>
       {submitError}

@@ -20,7 +20,7 @@ type Plan = { key: string; label: string; hint: string; doneAfter: number | null
 const PDF_PLAN: Plan = [
   { key: "text", label: "อ่านข้อความ", hint: "ดึงข้อความจากทุกหน้า", doneAfter: 2 },
   { key: "img", label: "อ่านรูปในไฟล์", hint: "หน้าที่มีรูปส่งให้ AI อ่าน", doneAfter: 6 },
-  { key: "chunk", label: "แบ่งเนื้อหาเป็นเรื่อง", hint: "หาว่าแต่ละเรื่องอยู่หน้าไหน ขั้นนี้นานสุด", doneAfter: null },
+  { key: "chunk", label: "แบ่งเนื้อหาเป็นเรื่อง", hint: "หาว่าแต่ละเรื่องอยู่หน้าไหน", doneAfter: null },
   { key: "save", label: "บันทึกเอกสาร", hint: "เก็บไว้ในเอกสารของฉัน", doneAfter: null },
 ];
 const TEXT_PLAN: Plan = [

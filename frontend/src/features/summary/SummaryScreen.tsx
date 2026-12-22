@@ -253,7 +253,7 @@ function Topic({ n, section, showPages, open, onToggle }: {
 }) {
   const pages = showPages ? pageLabel(section) : null;
   return (
-    <details className="group border-b-2 border-soft" open={open} onToggle={(e) => onToggle(e.currentTarget.open)}>
+    <details className="fold group border-b-2 border-soft" open={open} onToggle={(e) => onToggle(e.currentTarget.open)}>
       <summary
         className={
           "list-none [&::-webkit-details-marker]:hidden grid grid-cols-[40px_1fr_auto_28px] gap-3.5 items-center " +

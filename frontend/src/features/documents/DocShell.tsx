@@ -141,7 +141,7 @@ export function DocShell({ children }: { children: ReactNode }) {
   const d = doc.data;
   const failedPages = d.visionFailedPages ?? [];
   return (
-    <main className="pt-5.5 pb-30">
+    <main className="pt-5.5 pb-30 overflow-x-clip">
       <div className="wrap max-w-page">
         <section className="pt-4">
           <BackLink />
@@ -170,7 +170,8 @@ export function DocShell({ children }: { children: ReactNode }) {
             ))}
           </nav>
         </section>
-        <div className="mt-7">{children}</div>
+        {/* สลับแท็บ = เนื้อในเลื่อนขึ้นเบา ๆ (key ใหม่ต่อแท็บ) */}
+        <div key={tab} className="mt-7 animate-rise">{children}</div>
       </div>
     </main>
   );

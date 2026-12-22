@@ -4,11 +4,12 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { errorText } from "@/shared/api/errors";
 import { Button } from "@/shared/ui/Button";
-import { Dialog, DialogActions } from "@/shared/ui/Dialog";
+import { Dialog, DialogActions, DialogItem } from "@/shared/ui/Dialog";
 import { Icon } from "@/shared/ui/Icon";
 import { ErrorBox, NoteBox } from "@/shared/ui/Notice";
 import { useToast } from "@/shared/ui/Toast";
 import { deleteDocument, docKeys, patchListCache, type DocListItem } from "./api";
+import { FileBadge } from "./labels";
 
 /** รายการที่จะหาย · โชว์เฉพาะที่มี */
 export function lossList(d: DocListItem): string[] {
@@ -47,9 +48,10 @@ export function DeleteDocDialog({ doc, onClose, onDeleted }: {
   const losses = doc ? lossList(doc) : [];
 
   return (
-    <Dialog open={!!doc} onClose={close} alert busy={del.isPending} title={<>ลบ “{doc?.fileName}” ใช่ไหม</>}>
+    <Dialog open={!!doc} onClose={close} alert busy={del.isPending} title="ลบเอกสารนี้ใช่ไหม">
+      {doc && <DialogItem badge={<span className="flex-none"><FileBadge type={doc.sourceType} /></span>} name={doc.fileName} />}
       <p>ทุกอย่างในเอกสารนี้จะหายไปด้วย และกู้คืนไม่ได้</p>
-      {losses.length > 0 && <ul className="list-disc pl-[1.2em]">{losses.map((l) => <li key={l}>{l}</li>)}</ul>}
+      {losses.length > 0 && <ul className="list-disc pl-[1.2em] max-md:flex max-md:flex-wrap max-md:gap-x-8">{losses.map((l) => <li key={l}>{l}</li>)}</ul>}
       <NoteBox icon="save">ข้อที่เก็บลงคลังไว้แล้วจะยังอยู่ในคลังข้อสอบ</NoteBox>
       {del.isError && <ErrorBox>ลบไม่สำเร็จ · {errorText(del.error)}</ErrorBox>}
       <DialogActions>

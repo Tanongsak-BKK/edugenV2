@@ -7,10 +7,11 @@
 // ใช้ซ้ำตอนกด "ดูข้อที่ทำแล้ว" ระหว่างทำรอบใหม่ (โชว์แค่ข้อที่ส่งแล้ว ไม่มีกล่องคะแนน)
 // QuizAnalysis = กด "ดูผลวิเคราะห์ครั้งล่าสุด" ระหว่างยังมีข้อค้าง
 // renderAction = ปุ่มทบทวนท้ายแถวของช่วงที่พลาด (ส่งมาจาก QuizScreen · 05-plan07 ข้อ 5.4)
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { Button, BTN_ROW } from "@/shared/ui/Button";
 import { Chip } from "@/shared/ui/Chip";
 import { Icon } from "@/shared/ui/Icon";
+import { reducedMotion, useCountUp } from "@/shared/ui/motion";
 import { AnalysisBox } from "./AnalysisBox";
 import { answerText, isRight, type Analysis, type AnalysisRange, type QuizQuestion, type QuizSubmit } from "./api";
 import { QuestionChips, SaveButton, VerdictTag } from "./parts";
@@ -48,16 +49,17 @@ export function QuizResult({ questions, submits, analysis, renderAction, saved, 
   return (
     <div className="grid gap-6">
       <section className="grid grid-cols-[auto_1fr] gap-7 items-center px-8 py-7 rounded-5xl bg-pink-tint border-[2.5px] border-pink-dk shadow-edge-6 shadow-pink-dk max-md:grid-cols-1 max-md:gap-2.5 max-md:px-6">
-        <p className="font-head font-semibold text-[4.2rem] leading-none whitespace-nowrap max-md:text-[3.4rem]">
+        <p className="relative justify-self-start font-head font-semibold text-[4.2rem] leading-none whitespace-nowrap max-md:text-[3.4rem] max-md:has-[svg]:my-3">
           <span aria-hidden="true">{shown}<small className="text-[1.6rem] font-medium">/{total}</small></span>
           <span className="sr-only">ได้ {score} จาก {total} คะแนน</span>
+          {total > 0 && score === total && <FullMarkRing animate={play} />}
         </p>
         <div className="grid gap-2">
           <h2 className="font-head font-medium text-md">ส่งครั้งที่ {last?.no ?? 1} แล้ว</h2>
           <ol className="flex flex-wrap gap-x-3 gap-y-2" aria-label="ผลทีละข้อ">
             {questions.map((q, i) => <MarkDot key={q.qid} no={i + 1} ok={isRight(q)} animate={play} />)}
           </ol>
-          <p className="font-medium">ถูก {right} ข้อ ผิด {questions.length - right} ข้อ คำตอบที่ส่งแล้วแก้ไม่ได้</p>
+          <p className="font-medium">ถูก {right} ข้อ ผิด {questions.length - right} ข้อ</p>
         </div>
       </section>
 
@@ -72,7 +74,6 @@ export function QuizResult({ questions, submits, analysis, renderAction, saved, 
             <Icon name="plus" />{canAdd ? "เพิ่มข้อสอบ" : "ข้อสอบครบทั้งสองชนิดแล้ว"}
           </Button>
         </div>
-        <p className="text-sm text-ink2">ทำใหม่ = ทำทุกข้อของเอกสารนี้อีกรอบ คะแนนครั้งก่อนยังเก็บไว้</p>
         {retakeError}
       </div>
 
@@ -167,6 +168,20 @@ function History({ submits }: { submits: QuizSubmit[] }) {
   );
 }
 
+/** ได้คะแนนเต็ม = วงปากการอบคะแนน (แบบเดียวกับวงรอบคำตอบที่เลือก) · เพิ่งส่ง = ขีดเองหลังเลขนับจบ */
+function FullMarkRing({ animate }: { animate: boolean }) {
+  return (
+    <svg viewBox="0 0 120 90" preserveAspectRatio="none" aria-hidden="true"
+      className="absolute -left-5.5 -top-4 w-[calc(100%+44px)] h-[calc(100%+32px)] overflow-visible pointer-events-none">
+      <path d="M18 15C44 -2 117 -2 117 40C117 80 100 89 60 89C18 89 3 76 3 44C3 12 46 -3 94 8" pathLength={100}
+        className={
+          "fill-none stroke-ink [stroke-width:3] [stroke-linecap:round] [stroke-dasharray:100] " +
+          (animate ? "[stroke-dashoffset:100] animate-ring" : "[stroke-dashoffset:0]")
+        } />
+    </svg>
+  );
+}
+
 /** ✓ / ✗ ของแต่ละข้อในกล่องคะแนน · เพิ่งส่ง = เด้งทีละข้อ แล้วขีดเครื่องหมาย */
 function MarkDot({ no, ok, animate }: { no: number; ok: boolean; animate: boolean }) {
   const style = animate ? ({ "--d": `${300 + Math.min(no - 1, 20) * 110}ms` } as CSSProperties) : undefined;
@@ -187,26 +202,4 @@ function MarkDot({ no, ok, animate }: { no: number; ok: boolean; animate: boolea
       <span>ข้อ {no}<br />{ok ? "ถูก" : "ผิด"}</span>
     </li>
   );
-}
-
-/** ตัวเลขนับขึ้นจาก 0 ถึง target ภายใน 0.8 วิ · ไม่เล่น = โชว์ตัวเลขจริงทันที */
-function useCountUp(target: number, run: boolean): number {
-  const [n, setN] = useState(() => (run ? 0 : target));
-  useEffect(() => {
-    if (!run) return;
-    let raf = 0;
-    const t0 = performance.now();
-    const tick = (now: number) => {
-      const p = Math.min(1, (now - t0) / 800);
-      setN(Math.round(target * (1 - (1 - p) ** 3)));
-      if (p < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [target, run]);
-  return run ? n : target;
-}
-
-function reducedMotion(): boolean {
-  return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
