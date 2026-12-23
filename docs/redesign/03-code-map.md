@@ -26,7 +26,7 @@
 | `review/` | 4 ข้อทบทวนช่วงที่พลาด (plan07) | `routes.py` (`doc_router`) · `models.py` · `review_service.py` (ช่อง `slots/review`: เริ่มงาน 1 ช่วงครั้งเดียว · ออกปรนัย 2 + ถูก/ผิด 2 ด้วยตัวออกข้อเดิม · บันทึกคำตอบ ตรวจ ตอบใหม่ · จบแล้วเขียน `reviewPending`) | (ใหม่) | `/documents/{docId}/review…` |
 | `progress/` | 4 ความก้าวหน้า (plan07) | `routes.py` (`router`) · `models.py` · `progress_service.py` (อ่านปกทุกเล่มแบบเบา คิดตัวเลขรวม + ควรทบทวน + ▲▼ = ฟังก์ชันล้วน `summarize`) | (ใหม่) | `/progress` (ห้ามไว้ใต้ `/documents` ชนกับ `/{docId}`) |
 | `qa/` | 5 ถาม-ตอบ | `routes.py` · `models.py` · `doc_qa.py` (ถาม-ตอบที่จำบริบท: เลือกรายเรื่อง เช็กว่าตอบครบ + เก็บตก บันทึก `qa` รอบ จ) · `doc_prompts.py` (prompt ถาม-ตอบ 5 ตัว รอบ จ) · `qa_service.py` (เหลือแค่ตัวแยกบรรทัดหน้าอ้างอิง + จัดรูปเลขหน้าที่ `doc_qa` ยืม · ทางเดิมลบแล้วรอบ 4ค) | 4.6 | `/documents/{docId}/qa` |
-| `bank/` | 6 คลังข้อสอบ + ส่งออก PDF | `routes.py` (`sets_router`) · `models.py` · `sets_service.py` (คลัง `bankSets` ชุดละแฟ้ม ข้อละแฟ้ม รอบ ฉ) · `attempt_service.py` (ทำข้อสอบจากชุด: ตรวจ คิดคะแนน จำครั้งล่าสุด 2026-12-23) · `export.py` (สร้าง PDF) · คลังเดิม `bank_service.py` ลบแล้วรอบ 4ค | 6 | `/bank/sets…` · `/export/sets/{setId}` |
+| `bank/` | 6 คลังข้อสอบ + ส่งออก PDF / Word | `routes.py` (`sets_router`) · `models.py` · `sets_service.py` (คลัง `bankSets` ชุดละแฟ้ม ข้อละแฟ้ม รอบ ฉ) · `attempt_service.py` (ทำข้อสอบจากชุด: ตรวจ คิดคะแนน จำครั้งล่าสุด 2026-12-23) · `export.py` (ประตูส่งออก + เนื้อหาที่ใช้ร่วมกัน + สร้าง PDF) · `export_word.py` (สร้าง Word + ฝังฟอนต์ 2026-12-23) · คลังเดิม `bank_service.py` ลบแล้วรอบ 4ค | 6 | `/bank/sets…` · `/export/sets/{setId}` |
 | `history/` | 7 โน้ต | `routes.py` (`doc_router`) · `models.py` · `doc_note.py` (โน้ตใต้เอกสาร `slots/note` รอบ ฉ) · ประวัติ/โน้ตเดิม (`history_service.py` `notes.py`) ลบแล้วรอบ 4ค · หน้าที่ "ประวัติ" ตอนนี้คือรายการเอกสารใน `documents/` | 7 | `/documents/{docId}/note` |
 | `documents/` | 1–2 สร้างเอกสาร (อ่าน → แบ่งก้อนครั้งเดียว → บันทึก) + ปกแฟ้ม · รายการ เปลี่ยนชื่อ ลบ (แทนแถบประวัติ รอบ ฉ) | `routes.py` · `models.py` · `document_service.py` | (ใหม่) | `/documents` (POST สร้าง · GET รายการ) · `/documents/{docId}` (GET · PATCH · DELETE) |
 | `jobs/` | สถานะงานเบื้องหลัง (จองงาน กันกดซ้ำ ค้างเกิน 10 นาที = พัง) ใช้ร่วมสรุป + ข้อสอบ + ข้อทบทวน | `job_service.py` · `models.py` (`JobOut`) | (ใหม่) | (ไม่มี ใช้ภายใน) |
@@ -71,6 +71,7 @@
 | plan07 (เสร็จ 2026-12-17) | `quiz/analysis.py` · โฟลเดอร์ใหม่ `review/` `progress/` · `db/documents.py` เพิ่ม `read_chunks_light` `read_chunk` `stream_covers` · เทสต์ใหม่ `test_quiz_analysis.py` `test_review.py` `test_progress.py` · เทสต์ 411 → 461 · prompt ไม่เปลี่ยน (check_prompt 6/6) · ออกแบบ `05-plan07-design.md` แผน `05b-plan07-tasks.md` |
 | 4ค (เสร็จ 2026-12-14) | **ลบทางเดิมทั้งหมด** `/summarize` `/quiz/*` `/qa` `/pdf/extract` `/notes` `/history` `/bank/questions` `/bank/quizzes` `/export/quizzes` · ลบไฟล์ `reading/routes.py` `history/history_service.py` `history/notes.py` `bank/bank_service.py` (`CHOICE_LETTERS` ย้ายไป `sets_service.py`) `shared/schemas.py` · ตัด `quiz_service.py` (451 → 252 บรรทัด) `summarize_service.py` (541 → 88) `qa_service.py` (138 → 39) `chunking.py` (423 → 141) เหลือเฉพาะที่ระบบใหม่ยืม · ลบ `numbered_sentences` ใน `shared/text.py` · เทสต์ 427 → 411 (ลบเทสต์ของทางเดิม 16 ข้อ) · prompt ไม่เปลี่ยน (check_prompt 6/6 + md5) |
 | ทำข้อสอบจากคลัง (เสร็จ 2026-12-23) | `bank/attempt_service.py` · `POST /bank/sets/{setId}/attempts` · ช่อง `lastAttempt` · เทสต์ใหม่ `test_bank_attempt.py` 20 ตัว · รวม 487 · prompt ไม่เปลี่ยน · ออกแบบ `06-bank-quiz-design.md` |
+| ส่งออก Word (เสร็จ 2026-12-23) | `bank/export_word.py` · ช่อง `format` ใน `POST /export/sets/{setId}` · `fonts/THSarabunNew-Word.ttf` · ไลบรารี `python-docx` · เทสต์ใหม่ `test_export_word.py` 18 ตัว · รวม 505 · ออกแบบ `07-export-word-design.md` |
 
 อัปเดตตารางนี้ทุกครั้งที่โครงไฟล์เปลี่ยน
 
@@ -117,7 +118,7 @@
 | `ui/StatusBox.tsx` | กล่องว่าง / กล่องพัง / กล่องกำลังทำ + รายการขั้น + นับวินาที + ไอคอนใหญ่ (`BigIcon`) ป้ายหัวกล่อง (`Tag`) แถบวิ่ง (`RunBar`) |
 | `ui/Notice.tsx` | ข้อความแจ้งสั้น: error ใต้ช่อง (`FieldError`) · กล่องแดงเล็ก (`ErrorBox`) · กล่องเทา (`NoteBox`) · บรรทัดเตือน (`WarnLine`) |
 | `ui/Dialog.tsx` · `MoreMenu.tsx` · `Toast.tsx` | ป๊อปอัป (+ `DialogActions` แถวปุ่มท้าย) · เมนู ••• · ข้อความลอยหลังทำสำเร็จ |
-| `api/client.ts` | ตัวเรียก API กลาง แนบบัตรผ่าน แปลง error เป็น `ApiError(code)` · อ่านชื่อไฟล์ไทย (`filename*`) · `apiFile` = ขอไฟล์ (ส่งออก PDF) |
+| `api/client.ts` | ตัวเรียก API กลาง แนบบัตรผ่าน แปลง error เป็น `ApiError(code)` · อ่านชื่อไฟล์ไทย (`filename*`) · `apiFile` = ขอไฟล์ (ส่งออก PDF / Word) |
 | `api/errors.ts` | รหัส error → ข้อความไทย (`errorText`) |
 | `api/job.ts` | งานเบื้องหลัง (สรุป · ออกข้อสอบ): `useJobQuery` ถามซ้ำทุก 2.5 วิตอน running · `useStartJob` (4ข) |
 | `auth/firebase.ts` · `session.ts` | เปิด Firebase Auth · บัตรผ่านที่แนบทุกคำขอ (Bearer หรือ `X-User-Id` โหมดทดลอง) |
@@ -136,3 +137,4 @@
 | plan07 (เสร็จ 2026-12-17) | `features/quiz/AnalysisBox.tsx` `ScoreChart.tsx` · `features/review/` · `features/progress/` · `app/progress/page.tsx` · `JOB_REASON` ย้ายจาก `QuizScreen.tsx` ไป `features/quiz/api.ts` · `TopBar.tsx` ปุ่มที่ 3 + จอเล็ก 2 แถว |
 | 4ค (เสร็จ 2026-12-14) | ลบ `app/(old)/` + `src/{components,hooks,services,lib,schemas,types,utils,constants}/` + svg ตัวอย่างใน `public/` + บรรทัด ignore ใน `eslint.config.mjs` · ย้าย `app/(new)/*` → `app/` · ถอด `zod` · Tailwind อ่านทั้ง `src` (`source("../..")`) · เพิ่ม `shared/layout/ScrollReset.tsx` · `globals.css` เพิ่มตัวแปร `short:` (จอกว้างแต่เตี้ย ≤ 800px) |
 | ทำข้อสอบจากคลัง (เสร็จ 2026-12-23) | `features/bank/SetQuizScreen.tsx` · `features/bank/parts.tsx` · `features/quiz/QuestionStepper.tsx` (แยกจาก `QuizPlay.tsx`) · `ScoreBox` `ReviewList` แยกในไฟล์ `QuizReview.tsx` · `app/bank/[setId]/quiz/page.tsx` |
+| ส่งออก Word (เสร็จ 2026-12-23) | `features/bank/ExportDialog.tsx` เพิ่มแถวชนิดไฟล์ · `features/bank/api.ts` · คำบนปุ่มใน `SetScreen.tsx` `BankScreen.tsx` · ไม่มีไฟล์ใหม่ |

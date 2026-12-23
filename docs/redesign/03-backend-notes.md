@@ -854,6 +854,7 @@ body ที่ไม่ใช่ JSON object หรือ `question` ไม่�
 - ไม่มีเพดานจำนวนชุด/จำนวนข้อต่อชุด (ทางเดิมก็ไม่มี · 1 ข้อ = 1 แฟ้มจึงไม่ชนเพดาน 1 MB)
 
 **ส่งออก PDF (B6)** `POST /export/sets/{setId}` `{showAnswers}`
+- **เพิ่ม Word 2026-12-23:** ส่ง `format: "docx"` เพิ่ม (ไม่ส่ง = `pdf` · ค่าอื่น = 422) · `_pdf_response` เปลี่ยนชื่อเป็น `_file_response` · เนื้อหาที่ PDF กับ Word ใช้ร่วมกันอยู่ที่ `quiz_rows` · เทียบ PDF ก่อน/หลังแยกโค้ด ข้อความและตำแหน่งตรงกันทุกคำ · รายละเอียด `07-export-word-design.md`
 - **แก้บั๊ก 2026-12-22:** โจทย์ / ตัวเลือก / ชื่อชุดที่มี `<` `>` `&` เคยทำให้สร้าง PDF ไม่ได้หรือคำหาย (`a<b` · `List<int>` · `R&D`) เพราะ reportlab อ่านเป็นแท็ก · ตอนนี้ทุกข้อความผ่าน `_para()` ที่แปลงก่อน · เทสต์ `test_pdf_shows_special_characters_as_typed`
 - ตัวสร้าง PDF ตัวเดิม (`_render_pdf_quiz` ฟอนต์ THSarabunNew ตัวเลือกปรนัย ก. ข. … ถูก/ผิด = จริง/เท็จ เฉลยหน้าสุดท้าย) · ข้อเรียงตาม `order`
 - ชื่อไฟล์แบบเดิม: `ชื่อชุด.pdf` / `ชื่อชุด (เฉลย).pdf` ใน `filename*=UTF-8''…` + ชื่อสำรอง ASCII ใน `filename="…"` (ตัวไทยกลายเป็น `_`) · **บั๊ก 1 อยู่หน้าเว็บ** (`useBank.ts:16` อ่าน `filename=` ก่อน) แชท 4 ต้องอ่าน `filename*=` ก่อน
@@ -883,7 +884,7 @@ error ทุกตัวตอบ `{"detail": {"code": "...", "message": "..."}}
 | `PATCH /bank/sets/{setId}/questions/{qId}` | แก้ข้อ (B6 เดิม) | ข้อ | `bad_question` 400 · `set_not_found` / `question_not_found` 404 |
 | `DELETE /bank/sets/{setId}/questions/{qId}` | ลบข้อ (B4) | `{ok, qId}` | `set_not_found` / `question_not_found` 404 |
 | `POST /bank/sets/{setId}/attempts` (เพิ่ม 2026-12-23) | ส่งคำตอบทั้งชุด `{answers: {qId: คำตอบ}}` จำคะแนนล่าสุด | `{set, items}` เหมือน `GET …/questions` (`set.lastAttempt`) | `bad_request` / `bad_answer` / `incomplete` / `set_empty` 400 · `set_not_found` 404 · `set_changed` 409 |
-| `POST /export/sets/{setId}` | ส่งออก PDF `{showAnswers}` (B6 ของ 02 §6.2) | ไฟล์ PDF | `set_empty` 400 · `set_not_found` 404 |
+| `POST /export/sets/{setId}` | ส่งออก PDF / Word `{showAnswers, format}` (B6 ของ 02 §6.2) | ไฟล์ PDF หรือ Word | `set_empty` 400 · `set_not_found` 404 |
 
 ### ทางเดิมไม่เปลี่ยน: ตรวจยังไง
 
