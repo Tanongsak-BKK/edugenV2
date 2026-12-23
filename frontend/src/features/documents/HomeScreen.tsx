@@ -245,7 +245,9 @@ export function HomeScreen() {
 /** เอกสารล่าสุด 3 ชิ้น · ยังไม่มี / โหลดไม่ได้ = ซ่อนทั้งส่วน (หน้าเอกสารของฉันมีสภาพพังเต็ม) */
 function RecentDocs() {
   const list = useDocumentList(true);
-  const items = list.data?.pages[0]?.items.slice(0, 3) ?? [];
+  const all = list.data?.pages.flatMap((p) => p.items) ?? [];
+  const items = all.slice(0, 3);
+  const more = all.length > items.length || list.hasNextPage;
   if (!items.length) return <div className="h-20" />;
   return (
     <section className="wrap max-w-hero mt-14 pb-20" aria-labelledby="recent-h">
@@ -274,6 +276,12 @@ function RecentDocs() {
           );
         })}
       </ul>
+      {/* มีมากกว่าที่โชว์: ปุ่มท้ายรายการ กันเข้าใจว่ามีแค่ 3 ชิ้น · ยังโหลดไม่หมด (ทีละ 30) = ไม่รู้จำนวนจริง จึงไม่บอกเลข */}
+      {more && (
+        <div className="animate-enter-up [animation-delay:.32s] flex justify-center mt-5.5">
+          <ButtonLink href="/docs">{list.hasNextPage ? "ดูทั้งหมด" : `ดูทั้งหมด ${all.length} เอกสาร`}</ButtonLink>
+        </div>
+      )}
     </section>
   );
 }
