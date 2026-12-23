@@ -1,7 +1,7 @@
 // เรื่องคลังข้อสอบ: /bank/sets… + /export/sets… (หลังบ้าน app/bank/sets_service.py · export.py · 03 รอบ ฉ)
 // - ป๊อปอัป "เก็บข้อนี้ลงชุดไหน" (แท็บข้อสอบ): listSets(check) · createSet · addFromQuiz
-// - หน้าคลัง /bank: listSets · createSet · renameSet · deleteSet · ส่งออก PDF
-// - หน้าชุด /bank/[setId]: getSet · addManual · updateQuestion · deleteQuestion · ส่งออก PDF
+// - หน้าคลัง /bank: listSets · createSet · renameSet · deleteSet · ส่งออก PDF / Word
+// - หน้าชุด /bank/[setId]: getSet · addManual · updateQuestion · deleteQuestion · ส่งออก PDF / Word
 // - หน้าทำข้อสอบ /bank/[setId]/quiz: useSetQuiz · submitAttempt (06-bank-quiz)
 // ลบชุด = ข้อในชุดหายด้วย · ลบเอกสาร ข้อในคลังไม่หาย
 import { useQuery } from "@tanstack/react-query";
@@ -79,10 +79,14 @@ export function lastScore(s: BankSet): string | null {
   return `ล่าสุด ${s.lastAttempt.score}/${s.lastAttempt.total}`;
 }
 
-/** ชื่อไฟล์ที่จะได้ (หลังบ้านตั้งแบบนี้ · export.py _pdf_response) */
-export function exportFileName(title: string, showAnswers: boolean): string {
-  const base = title.trim().replace(/\.pdf$/i, "");
-  return `${base}${showAnswers ? " (เฉลย)" : ""}.pdf`;
+/** ชนิดไฟล์ที่ส่งออกได้ (07-export-word) */
+export type ExportFormat = "pdf" | "docx";
+
+/** ชื่อไฟล์ที่จะได้ (หลังบ้านตั้งแบบนี้ · export.py _file_response) */
+export function exportFileName(title: string, showAnswers: boolean, format: ExportFormat): string {
+  const name = title.trim();
+  const base = name.toLowerCase().endsWith(`.${format}`) ? name.slice(0, -format.length - 1) : name;
+  return `${base}${showAnswers ? " (เฉลย)" : ""}.${format}`;
 }
 
 // ---------------------------------------------------------------- คำขอ
@@ -135,9 +139,9 @@ export function submitAttempt(setId: string, answers: Record<string, string>): P
   return api<SetDetail>(`${setPath(setId)}/attempts`, { method: "POST", json: { answers } });
 }
 
-/** ส่งออก PDF · ชื่อไฟล์อ่านจาก filename*= ก่อน (แก้บั๊ก 1) · ชุดว่าง = set_empty 400 */
-export function exportSet(setId: string, showAnswers: boolean): Promise<{ blob: Blob; fileName: string | null }> {
-  return apiFile(`/export/sets/${encodeURIComponent(setId)}`, { method: "POST", json: { showAnswers } });
+/** ส่งออก PDF / Word · ชื่อไฟล์อ่านจาก filename*= ก่อน (แก้บั๊ก 1) · ชุดว่าง = set_empty 400 */
+export function exportSet(setId: string, showAnswers: boolean, format: ExportFormat): Promise<{ blob: Blob; fileName: string | null }> {
+  return apiFile(`/export/sets/${encodeURIComponent(setId)}`, { method: "POST", json: { showAnswers, format } });
 }
 
 // ---------------------------------------------------------------- ที่จำ + hook

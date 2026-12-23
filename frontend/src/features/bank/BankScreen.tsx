@@ -1,7 +1,7 @@
 "use client";
 // คลังข้อสอบ /bank (02 §5.10)
 // - ฟอร์มสร้างชุด (ชื่อ + "สร้างชุด" · Enter ได้)
-// - ชุดละแถว: ชื่อ (กดเข้าไปหน้าชุด) · "12 ข้อ จาก 2 เอกสาร และเพิ่มเอง 1 ข้อ · ล่าสุด 8/10" · แก้ล่าสุด · "ส่งออก PDF" · เมนู ••• (เปลี่ยนชื่อชุด · ลบชุด)
+// - ชุดละแถว: ชื่อ (กดเข้าไปหน้าชุด) · "12 ข้อ จาก 2 เอกสาร และเพิ่มเอง 1 ข้อ · ล่าสุด 8/10" · แก้ล่าสุด · "ส่งออก" · เมนู ••• (เปลี่ยนชื่อชุด · ลบชุด)
 // - ลบชุด: ป๊อปอัปบอกว่าข้อในชุดหายด้วย (B3) · ส่งออก: ป๊อปอัปเลือกมี/ไม่มีเฉลย + ชื่อไฟล์ (ExportDialog)
 // - สภาพ: กำลังโหลด (แถวเทา) · พัง + ลองใหม่ (ไม่โชว์ "ว่าง" ตอนพัง) · ว่าง · ปกติ
 // - เรียงชุดที่สร้างล่าสุดไว้บน (หลังบ้านส่งมาเก่า → ใหม่) สร้างแล้วเห็นชุดใหม่ใต้ฟอร์มทันที
@@ -89,7 +89,7 @@ export function BankScreen() {
       <div className="wrap max-w-wide grid gap-5.5">
         <div>
           <h1 ref={heading} tabIndex={-1}>คลังข้อสอบ</h1>
-          <p className="mt-1 text-ink2">เก็บข้อสอบที่ชอบไว้เป็นชุด แก้ไขได้ เพิ่มข้อเองได้ และส่งออกเป็น PDF</p>
+          <p className="mt-1 text-ink2">เก็บข้อสอบที่ชอบไว้เป็นชุด แก้ไขได้ เพิ่มข้อเองได้ และส่งออกเป็น PDF หรือ Word</p>
         </div>
         <NewSetForm onCreated={setFresh} disabled={!sets.data} />
         <div>{body}</div>
@@ -192,8 +192,8 @@ function SetRow({ set, no, fresh, onExport, onDelete }: {
         {set.updatedAt && <>แก้ล่าสุด {whenShort(set.updatedAt)}</>}
       </span>
       <Button size="sm" onClick={onExport} disabled={set.questionCount === 0}
-        aria-label={`ส่งออก PDF ชุด ${set.title}`}>
-        <Icon name="file" size={20} /><span className="max-sm:sr-only">ส่งออก PDF</span>
+        aria-label={`ส่งออกชุด ${set.title}`}>
+        <Icon name="file" size={20} /><span className="max-sm:sr-only">ส่งออก</span>
       </Button>
       <MoreMenu
         label={`จัดการชุด ${set.title}`}
