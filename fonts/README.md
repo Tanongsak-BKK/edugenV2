@@ -1,7 +1,12 @@
-# ฟอนต์สำหรับ Export PDF ภาษาไทย
+# ฟอนต์สำหรับส่งออกข้อสอบภาษาไทย
 
-วางไฟล์ `THSarabunNew.ttf` ในโฟลเดอร์นี้
+| ไฟล์ | ใช้ทำอะไร |
+|---|---|
+| `THSarabunNew.ttf` | PDF (`app/bank/export.py`) · ไฟล์ต้นฉบับ รุ่น 1.35 |
+| `THSarabunNew-Word.ttf` | ฝังในไฟล์ Word (`app/bank/export_word.py`) · สำเนาที่แก้ชื่อข้างใน |
 
-หากไม่มีฟอนต์ ระบบจะ fallback เป็น Helvetica (ภาษาไทยอาจแสดงผลไม่ถูกต้อง)
+**สิ่งที่แก้ในสำเนา (2026-12-23):** ชื่อเต็มของฟอนต์ (name ID 4) จาก "THSarabunNew" เป็น "TH Sarabun New" ให้ตรงกับชื่อตระกูลฟอนต์ ไม่งั้น Word ไม่ยอมใช้ฟอนต์ที่ฝัง · รูปตัวอักษรไม่ได้แก้
 
-ดาวน์โหลดได้จาก [Google Fonts — TH Sarabun New](https://fonts.google.com/specimen/TH+Sarabun+New) หรือแหล่งที่ได้รับอนุญาต
+**ถ้าไม่มีไฟล์:** PDF ใช้ Helvetica แทน (ภาษาไทยอ่านไม่ได้) · Word ยังเปิดได้ แต่เครื่องที่ไม่มีฟอนต์จะเห็นเป็นฟอนต์อื่น
+
+**สัญญาอนุญาต:** © 2010-2011 Software Industry Promotion Agency (SIPA) สร้างโดย Suppakit Chalermlarp · GNU GPL v2 ขึ้นไป พร้อมข้อยกเว้นให้ฝังในเอกสารได้ (ข้อความเต็มอยู่ในไฟล์ฟอนต์)

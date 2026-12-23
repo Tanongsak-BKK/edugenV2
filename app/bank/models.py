@@ -1,9 +1,10 @@
 import datetime
 from pydantic import BaseModel
-from typing import List, Optional
+from typing import List, Literal, Optional
 
 class ExportOpts(BaseModel):
     showAnswers: bool = False
+    format: Literal["pdf", "docx"] = "pdf"      # ชนิดไฟล์ · ไม่ส่งมา = PDF
 
 
 # ---------------------------------------------------------------- คลังแบบใหม่ (รอบ ฉ)
