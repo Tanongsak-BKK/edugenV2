@@ -82,11 +82,18 @@ export function lastScore(s: BankSet): string | null {
 /** ชนิดไฟล์ที่ส่งออกได้ (07-export-word) */
 export type ExportFormat = "pdf" | "docx";
 
-/** ชื่อไฟล์ที่จะได้ (หลังบ้านตั้งแบบนี้ · export.py _file_response) */
-export function exportFileName(title: string, showAnswers: boolean, format: ExportFormat): string {
-  const name = title.trim();
-  const base = name.toLowerCase().endsWith(`.${format}`) ? name.slice(0, -format.length - 1) : name;
-  return `${base}${showAnswers ? " (เฉลย)" : ""}.${format}`;
+const withoutExt = (name: string, format: ExportFormat) =>
+  name.toLowerCase().endsWith(`.${format}`) ? name.slice(0, -format.length - 1) : name;
+
+/** ชื่อไฟล์ที่ตั้งให้ ไม่รวมนามสกุล (หลังบ้านตั้งแบบนี้ · export.py _file_response) */
+export function exportBaseName(title: string, showAnswers: boolean, format: ExportFormat): string {
+  return `${withoutExt(title.trim(), format)}${showAnswers ? " (เฉลย)" : ""}`;
+}
+
+/** ชื่อที่ผู้ใช้พิมพ์เอง → ชื่อไฟล์ · ตัวที่ Windows ไม่ยอมให้ใช้กลายเป็น _ · ไม่เหลืออะไรเลย = "" */
+export function typedFileName(typed: string, format: ExportFormat): string {
+  const base = withoutExt(typed.trim(), format).replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_").replace(/[. ]+$/, "");
+  return base && `${base}.${format}`;
 }
 
 // ---------------------------------------------------------------- คำขอ

@@ -1,18 +1,19 @@
 "use client";
 // ป๊อปอัปส่งออก PDF / Word (02 §5.10 · 07-export-word · ใช้ทั้งหน้าคลังและหน้าชุด)
 // - เลือกชนิดไฟล์: PDF (ค่าเริ่ม) / Word
-// - เลือก "ข้อสอบอย่างเดียว" / "ข้อสอบพร้อมเฉลย" + โชว์ชื่อไฟล์ที่จะได้ ("ชื่อชุด.pdf" / "ชื่อชุด (เฉลย).docx")
-// - ได้ไฟล์แล้วดาวน์โหลดทันที ชื่อไฟล์จาก filename*= ของหลังบ้าน (ชื่อไทยไม่เพี้ยน = แก้บั๊ก 1)
+// - เลือก "ข้อสอบอย่างเดียว" / "ข้อสอบพร้อมเฉลย" 
+// - ชื่อไฟล์: ตั้งให้ ("ชื่อชุด.pdf" / "ชื่อชุด (เฉลย).docx") พิมพ์แก้เองได้ ยกเว้นนามสกุล · ไม่เปลี่ยนชื่อชุด
+// - ได้ไฟล์แล้วดาวน์โหลดทันที · ไม่ได้แก้ชื่อ = ใช้ชื่อจาก filename*= ของหลังบ้าน (ชื่อไทยไม่เพี้ยน = แก้บั๊ก 1)
 // - ทั้งสองชนิด: เฉลยรวมไว้หน้าสุดท้าย (ตัดออกก่อนแจกได้) · ไม่มีคำอธิบายเฉลยในไฟล์
 import { useMutation } from "@tanstack/react-query";
-import { useState } from "react";
+import { useId, useRef, useState, type MouseEvent } from "react";
 import { errorText } from "@/shared/api/errors";
 import { Button } from "@/shared/ui/Button";
 import { Dialog, DialogActions } from "@/shared/ui/Dialog";
 import { Icon } from "@/shared/ui/Icon";
 import { ErrorBox } from "@/shared/ui/Notice";
 import { useToast } from "@/shared/ui/Toast";
-import { exportFileName, exportSet, type ExportFormat } from "./api";
+import { exportBaseName, exportSet, SET_TITLE_MAX, typedFileName, type ExportFormat } from "./api";
 
 export type ExportTarget = { setId: string; title: string };
 
@@ -60,12 +61,13 @@ function Body({ target, onClose }: { target: ExportTarget; onClose: () => void }
   const { showToast } = useToast();
   const [format, setFormat] = useState<ExportFormat>("pdf");
   const [showAnswers, setShowAnswers] = useState(false);
-  const name = exportFileName(target.title, showAnswers, format);
+  const [typed, setTyped] = useState<string | null>(null);      // null = ยังไม่ได้แก้ชื่อ ใช้ชื่อที่ตั้งให้
+  const autoName = exportBaseName(target.title, showAnswers, format);
 
   const run = useMutation({
     mutationFn: () => exportSet(target.setId, showAnswers, format),
     onSuccess: ({ blob, fileName }) => {
-      const finalName = fileName ?? name;
+      const finalName = typedFileName(typed ?? "", format) || fileName || `${autoName}.${format}`;
       download(blob, finalName);
       showToast(`ดาวน์โหลด “${finalName}” แล้ว`);
       onClose();
@@ -79,12 +81,9 @@ function Body({ target, onClose }: { target: ExportTarget; onClose: () => void }
       <Tiles legend="เฉลย" name="export-kind" options={KINDS} value={showAnswers}
         onPick={(v) => { setShowAnswers(v); run.reset(); }} />
 
-      <div className="grid gap-1.5">
-        <p className="text-ink2 text-sm">ชื่อไฟล์ที่จะได้</p>
-        <p className="flex gap-2.5 items-center px-3.5 py-3 rounded-md bg-wash border-2 border-line font-medium">
-          <Icon name="file" /><span className="line-clamp-2 [overflow-wrap:anywhere]" title={name}>{name}</span>
-        </p>
-      </div>
+      <FileNameField value={typed ?? autoName} placeholder={autoName} ext={`.${format}`}
+        onChange={(v) => setTyped(v === autoName ? null : v)}
+        onBlur={() => { if (typed !== null && !typed.trim()) setTyped(null); }} />
 
       {run.isError && <ErrorBox>ส่งออกไม่สำเร็จ · {errorText(run.error, EXPORT_ERROR)}</ErrorBox>}
 
@@ -95,6 +94,52 @@ function Body({ target, onClose }: { target: ExportTarget; onClose: () => void }
         </Button>
       </DialogActions>
     </form>
+  );
+}
+
+/**
+ * ช่องชื่อไฟล์ · นามสกุลสีเทาติดท้ายชื่อ แก้ไม่ได้
+ * กดตรงไหนในกล่องครั้งแรก = เคอร์เซอร์ไปท้ายชื่อ · กดซ้ำในชื่อ = ไปตรงที่กด (แก้คำตรงกลางได้)
+ */
+function FileNameField({ value, placeholder, ext, onChange, onBlur }: {
+  value: string; placeholder: string; ext: string; onChange: (v: string) => void; onBlur: () => void;
+}) {
+  const id = useId();
+  const input = useRef<HTMLInputElement>(null);
+
+  const onMouseDown = (e: MouseEvent) => {
+    const el = input.current;
+    if (!el || (document.activeElement === el && e.target === el)) return;
+    e.preventDefault();
+    el.focus();
+    el.setSelectionRange(el.value.length, el.value.length);
+    el.scrollLeft = el.scrollWidth;       // ชื่อยาวกว่าช่อง: เลื่อนให้เห็นท้ายชื่อ
+  };
+
+  return (
+    <div className="grid gap-1.5">
+      <label htmlFor={id} className="justify-self-start text-ink2 text-sm">ชื่อไฟล์ที่จะได้ (แก้ได้)</label>
+      <div
+        className={
+          "flex items-center px-3.5 py-3 rounded-md bg-white border-2 border-line font-medium cursor-text " +
+          "focus-within:border-blue focus-within:outline-3 focus-within:outline-blue focus-within:outline-offset-3"
+        }
+        onMouseDown={onMouseDown}
+      >
+        <Icon name="file" />
+        {/* ตัวหนังสือที่มองไม่เห็นดันช่องให้กว้างเท่าชื่อ นามสกุลจึงติดท้ายชื่อเสมอ */}
+        <span className="grid min-w-0 ml-2.5">
+          <span aria-hidden="true" className="[grid-area:1/1] invisible overflow-hidden whitespace-pre pr-0.5">{value || placeholder}</span>
+          <input
+            ref={input} id={id} size={1} value={value} placeholder={placeholder} title={value} maxLength={SET_TITLE_MAX}
+            autoComplete="off" spellCheck={false}
+            onChange={(e) => onChange(e.target.value)} onBlur={onBlur}
+            className="[grid-area:1/1] w-full min-w-0 p-0 bg-transparent text-ellipsis outline-none focus-visible:outline-none"
+          />
+        </span>
+        <span className="shrink-0 text-line select-none">{ext}</span>
+      </div>
+    </div>
   );
 }
 
