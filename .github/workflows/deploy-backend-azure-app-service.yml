@@ -34,7 +34,7 @@ jobs:
         run: pip install -r requirements-dev.txt
 
       - name: Run tests
-        run: pytest
+        run: python -m pytest  # python -m ใส่โฟลเดอร์ repo ใน sys.path ให้ import app ได้ (pytest เปล่าหา app ไม่เจอ)
 
       - name: Prepare artifact
         run: |
