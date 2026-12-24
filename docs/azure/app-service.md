@@ -2,14 +2,14 @@
 
 This project is prepared for two classic Azure App Service apps:
 
-- Frontend: Linux App Service, Node.js 20 LTS, runs Next.js from `frontend`.
+- Frontend: Linux App Service, Node.js 22 LTS, runs Next.js from `frontend`.
 - Backend: Linux App Service, Python 3.12, runs FastAPI from `app`.
 
 ## Azure resources
 
 Create two Web Apps in the same resource group:
 
-- `your-frontend-app`: Runtime stack `Node 20 LTS`
+- `your-frontend-app`: Runtime stack `Node 22 LTS`
 - `your-backend-app`: Runtime stack `Python 3.12`
 
 Recommended App Service settings:

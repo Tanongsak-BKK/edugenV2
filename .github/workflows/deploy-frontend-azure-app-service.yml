@@ -10,7 +10,7 @@ on:
       - ".github/workflows/deploy-frontend-azure-app-service.yml"
 
 env:
-  NODE_VERSION: "20.x"
+  NODE_VERSION: "22.x"
   FRONTEND_APP_NAME: ${{ vars.AZURE_FRONTEND_APP_NAME }}
 
 jobs:
