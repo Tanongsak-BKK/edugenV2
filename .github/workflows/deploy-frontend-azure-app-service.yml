@@ -58,6 +58,8 @@ jobs:
         with:
           name: frontend-app
           path: frontend/deploy
+          # upload-artifact v4 ข้ามไฟล์/โฟลเดอร์ที่ขึ้นต้นด้วยจุดเป็นค่าเริ่มต้น → .next หาย บน Azure เจอ "Could not find a production build"
+          include-hidden-files: true
 
   deploy:
     runs-on: ubuntu-latest
