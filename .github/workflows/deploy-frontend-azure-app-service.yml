@@ -50,7 +50,8 @@ jobs:
           mkdir -p deploy/.next
           cp -R .next/standalone/frontend/. deploy/
           cp -R .next/static deploy/.next/static
-          cp -R public deploy/public
+          # frontend/public ยังไม่มีใน repo · คัดลอกเฉพาะตอนที่มี
+          if [ -d public ]; then cp -R public deploy/public; fi
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
