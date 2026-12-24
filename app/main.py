@@ -10,7 +10,6 @@ from app.qa import routes as qa
 from app.bank import routes as bank
 from app.bank import export
 from app.history import routes as history
-from app.progress import routes as progress
 from app.documents import routes as documents
 
 app = FastAPI(title=settings.PROJECT_NAME, version=settings.VERSION)
@@ -52,7 +51,6 @@ app.include_router(quiz.doc_router, prefix="/documents", tags=["quiz"])
 app.include_router(review.doc_router, prefix="/documents", tags=["review"])
 app.include_router(qa.doc_router, prefix="/documents", tags=["qa"])
 app.include_router(history.doc_router, prefix="/documents", tags=["notes"])
-app.include_router(progress.router, prefix="/progress", tags=["progress"])
 
 if __name__ == "__main__":
     import uvicorn

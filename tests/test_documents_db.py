@@ -95,6 +95,8 @@ def test_create_writes_cover_parts_chunks_in_one_batch(db):
     assert ch["groups"] == [{"start": 1, "end": 6}, {"start": 7, "end": 14}, {"start": 15, "end": 20}]
     assert ch["chunkCount"] == 3 and ch["textHash"] == cover["textHash"] == dd.text_hash(text)
     assert cover["schemaVersion"] == 1 and cover["migratedFrom"] is None
+    assert cover["quizStats"] == {"questionCount": 0, "submitCount": 0, "lastScore": None, "lastTotal": None}
+    assert "reviewPending" not in cover
 
     box = db.docs[base + ("chunks", "002")]
     assert (box["no"], box["start"], box["end"]) == (2, 7, 14)

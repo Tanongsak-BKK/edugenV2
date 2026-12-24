@@ -99,12 +99,23 @@ def test_list_item_shape_and_defaults(db):
     assert item == {
         "docId": doc, "fileName": "เล่ม.pdf", "sourceType": "pdf", "status": "draft",
         "pageCount": 6, "topicCount": 2, "summaryState": "none",
-        "quizStats": {"questionCount": 0, "submitCount": 0, "lastScore": None, "lastTotal": None,
-                      "lastFull": None, "prevFull": None},
+        "quizStats": {"questionCount": 0, "submitCount": 0, "lastScore": None, "lastTotal": None},
         "qaCount": 0, "hasNote": False,
         "createdAt": item["createdAt"], "updatedAt": item["updatedAt"],
     }
     assert item["updatedAt"] is not None
+
+
+def test_list_old_cover_with_leftover_progress_fields(db, client):
+    """หน้าความก้าวหน้าเอาออก 2026-12-24 · ปกที่เคยจดช่องของหน้านั้นไว้ต้องเปิดรายการได้ปกติ และช่องนั้นไม่ถูกส่งออก"""
+    doc = _make_doc()
+    stats = {"questionCount": 4, "submitCount": 2, "lastScore": 3, "lastTotal": 4}
+    _doc(db, doc).update({"reviewPending": 2, "quizStats": {
+        **stats, "lastFull": {"no": 2, "score": 3, "total": 4}, "prevFull": {"no": 1, "score": 1, "total": 4}}})
+    r = client.get("/documents")
+    assert r.status_code == 200
+    item = r.json()["items"][0]
+    assert item["quizStats"] == stats and "reviewPending" not in item
 
 
 def test_list_only_own_documents(db):

@@ -1,5 +1,7 @@
 # 05b — แผนลงมือทำ: วิเคราะห์จุดอ่อน · ทบทวน · ความก้าวหน้า
 
+> **ทำเสร็จแล้ว 2026-12-17 · หน้าความก้าวหน้าเอาออก 2026-12-24** (ดู 04) ไฟล์นี้เก็บไว้เป็นประวัติ
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** เพิ่ม 3 ฟังก์ชันตาม `05-plan07-design.md` ให้ใช้ได้ครบวงจร คือ ส่งข้อสอบ → เห็นช่วงที่พลาด → ทบทวน 4 ข้อ → ทำใหม่ → เห็นกราฟและหน้าความก้าวหน้า

@@ -55,10 +55,7 @@ export function ReviewScreen({ docId, chunk, onBack }: { docId: string; chunk: n
   const draft = useReviewDraft(docId, chunk);
 
   const reload = () => void qc.invalidateQueries({ queryKey: reviewKeys.one(docId) });
-  const got = (r: ReviewRange) => {
-    putRange(qc, docId, r);
-    if (r.status === "done") void qc.invalidateQueries({ queryKey: ["progress"] });
-  };
+  const got = (r: ReviewRange) => putRange(qc, docId, r);
 
   const check = useMutation({
     mutationFn: async () => {

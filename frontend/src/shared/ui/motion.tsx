@@ -27,19 +27,6 @@ export function useCountUp(target: number, run: boolean): number {
   return run ? n : target;
 }
 
-/** ตัวเลขนับขึ้นตอนเปิดหน้า · จองความกว้างเท่าเลขจริงไว้ ข้อความข้าง ๆ ไม่ขยับ · ผู้อ่านหน้าจอได้ยินเลขจริงเลย */
-export function CountUp({ value }: { value: number }) {
-  const [run] = useState(() => !reducedMotion());
-  const n = useCountUp(value, run);
-  return (
-    <span className="inline-grid">
-      <span aria-hidden="true" className="invisible [grid-area:1/1]">{value}</span>
-      <span aria-hidden="true" className="text-right [grid-area:1/1]">{n}</span>
-      <span className="sr-only">{value}</span>
-    </span>
-  );
-}
-
 /** หน่วงให้แถวในรายการเลื่อนขึ้นทีละแถว (ใช้คู่กับ animate-enter-up) · แถวที่ 9 เป็นต้นไปขึ้นพร้อมกัน ไม่ให้รอนาน */
 export function rowDelay(i: number): CSSProperties {
   return { animationDelay: `${Math.min(i, 8) * 60}ms` };

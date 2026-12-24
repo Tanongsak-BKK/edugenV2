@@ -8,7 +8,7 @@ users/{uid}/documents/{docId}/chunks/001   กล่องก้อน (เน�
 """
 import hashlib
 import zlib
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional
 
 from app.db import firebase
 
@@ -152,9 +152,7 @@ def build_records(*, file_name: str, source_type: str, text: str, plan,
         "topicCount": len(groups),
         "summaryState": "none",
         "visionFailedPages": list(vision_failed_pages or []),
-        "quizStats": {"questionCount": 0, "submitCount": 0, "lastScore": None, "lastTotal": None,
-                      "lastFull": None, "prevFull": None},
-        "reviewPending": 0,       # ช่วงที่พลาดและยังทบทวนไม่เสร็จ (05-plan07 ข้อ 7.3) · ไม่อยู่ใน quizStats
+        "quizStats": {"questionCount": 0, "submitCount": 0, "lastScore": None, "lastTotal": None},
         "createdAt": now,
         "updatedAt": now,
         "schemaVersion": SCHEMA_VERSION,
@@ -287,16 +285,6 @@ def list_covers(uid: str, limit: int, cursor: Optional[str] = None, db=None):
     items = [(s.id, s.to_dict()) for s in snaps[:limit]]
     next_cursor = items[-1][0] if len(snaps) > limit and items else None
     return items, next_cursor
-
-
-def stream_covers(uid: str, fields: List[str], db=None) -> List[Tuple[str, Dict]]:
-    """ปกแฟ้มทุกเล่มของผู้ใช้ อ่านแค่ช่องที่ขอ (select) ไม่แบ่งหน้า · หน้าความก้าวหน้า (05-plan07 ข้อ 6.2)
-
-    อ่านพัง = โยน error ต่อ (ห้ามคืนรายการว่าง · กฎ 20)
-    """
-    db = db or _get_db()
-    coll = db.collection("users").document(uid).collection("documents")
-    return [(s.id, s.to_dict() or {}) for s in coll.select(fields).stream()]
 
 
 def delete_document(uid: str, doc_id: str, db=None) -> int:

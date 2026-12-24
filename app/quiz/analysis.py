@@ -51,12 +51,3 @@ def compute(questions: List[Dict], submits: List[Dict], boxes: List[Dict],
     ranges.sort(key=lambda r: (r["status"] != "weak", -r["wrong"], r["chunk"]))
     return {"round": last.get("no"), "ranges": ranges,
             "weakCount": sum(1 for r in ranges if r["status"] == "weak")}
-
-
-def review_pending(analysis: Optional[Dict], review_ranges: Dict[str, Dict]) -> int:
-    """ช่วงที่พลาดในผลล่าสุด และยังทบทวนไม่เสร็จ (ยังไม่กด หรือทำค้าง)"""
-    if not analysis:
-        return 0
-    return sum(1 for r in analysis.get("ranges") or []
-               if r.get("status") == "weak"
-               and (review_ranges.get(str(r.get("chunk"))) or {}).get("status") != "done")

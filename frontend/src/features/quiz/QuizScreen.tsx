@@ -3,7 +3,6 @@
 // สภาพ: กำลังโหลด · โหลดไม่สำเร็จ · ยังไม่มีข้อสอบ (ฟอร์มตั้งค่า) · กำลังออกข้อสอบ (ถามซ้ำเอง) · ออกข้อสอบไม่สำเร็จ
 //       · ทำข้อสอบทีละข้อ · ผลสอบ + ผลวิเคราะห์ + เฉลย · ดูข้อที่ทำแล้ว · ดูผลวิเคราะห์ครั้งล่าสุด
 //       · เพิ่มข้อสอบ (ฟอร์มเดิม + ยกเลิก) · หน้าทบทวน 1 ช่วง (กดจากปุ่มในผลวิเคราะห์ · 05-plan07 ข้อ 5.5)
-// ?view=analysis (ลิงก์จากหน้าความก้าวหน้า) = เปิดผลวิเคราะห์ให้เลย แม้ยังมีข้อค้าง
 // เลือกสภาพจากข้อมูลจริง (งาน · ข้อที่ยังไม่ส่ง · ผลส่ง) + ปุ่มที่ผู้ใช้กด (เพิ่มข้อสอบ / ดูข้อที่ทำแล้ว)
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useParams } from "next/navigation";
@@ -67,11 +66,6 @@ export function QuizScreen() {
   /** เปิดหน้าทบทวนของช่วงนี้แทนเนื้อในแท็บ · null = ไม่เปิด (กลับไปที่เดิม) */
   const [reviewChunk, setReviewChunk] = useState<number | null>(null);
 
-  // ลิงก์ ?view=analysis · อ่านจาก location ตรง ๆ (useSearchParams ทำให้ next build บังคับครอบ Suspense)
-  useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("view") === "analysis") setView("analysis");
-  }, []);
-
   const quiz = useQuiz(docId, (status, data) => {
     if (status !== "done") return;
     const j = data.job;
@@ -108,7 +102,6 @@ export function QuizScreen() {
     },
     onSuccess: async (r) => {
       setJust(r);
-      void qc.invalidateQueries({ queryKey: ["progress"] });
       await qc.invalidateQueries({ queryKey: quizKeys.one(docId) });
       window.scrollTo({ top: 0 });
     },
@@ -135,9 +128,7 @@ export function QuizScreen() {
     if (!stats || !have) return;
     if (stats.questionCount === have.questionCount && stats.submitCount === have.submitCount
       && stats.lastScore === have.lastScore && stats.lastTotal === have.lastTotal) return;
-    // รวมของเดิม: lastFull / prevFull คิดที่หลังบ้าน ไม่มีในข้อมูลข้อสอบ
-    const quizStats = { ...have, ...stats };
-    patchCover(qc, docId, stats.questionCount > 0 ? { quizStats, status: "active" } : { quizStats });
+    patchCover(qc, docId, stats.questionCount > 0 ? { quizStats: stats, status: "active" } : { quizStats: stats });
     // ดูแค่ตัวเลข (stats เป็นของใหม่ทุกครั้งที่วาด)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stats?.questionCount, stats?.submitCount, stats?.lastScore, stats?.lastTotal, have, qc, docId]);

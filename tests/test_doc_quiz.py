@@ -283,8 +283,7 @@ def test_submit_scores_locks_and_keeps_every_submit(env):
     assert [s["score"] for s in out["submits"]] == [4, 4]
     assert len(out["submits"][1]["answers"]) == 6
     cover = dd.get_cover(UID, doc)
-    assert cover["quizStats"] == {"questionCount": 6, "submitCount": 2, "lastScore": 4, "lastTotal": 6,
-                                  "lastFull": {"no": 1, "score": 4, "total": 4}, "prevFull": None}
+    assert cover["quizStats"] == {"questionCount": 6, "submitCount": 2, "lastScore": 4, "lastTotal": 6}
 
 
 def test_retake_clears_answers_but_keeps_submits(env):
@@ -344,15 +343,7 @@ def test_submit_kind_full_add_full_after_retake(env):
     assert [(s["score"], s["total"]) for s in subs] == [(r["score"], r["total"]) for r in results]
 
 
-def test_last_full_prev_full_shift(env):
-    doc = _make_doc()
-    _full_add_full(doc)
-    stats = dd.get_cover(UID, doc)["quizStats"]
-    assert stats["lastFull"] == {"no": 3, "score": 6, "total": 6}
-    assert stats["prevFull"] == {"no": 1, "score": 4, "total": 4}
-
-
-def test_submit_stores_analysis_and_review_pending(env):
+def test_submit_stores_analysis(env):
     doc = _make_doc()
     _make(doc, count=3)
     _answer_all(doc, right=False)
@@ -361,7 +352,7 @@ def test_submit_stores_analysis_and_review_pending(env):
     assert a["round"] == 1 and a["weakCount"] == 1
     assert a["ranges"][0]["status"] == "weak" and a["ranges"][0]["wrong"] == 3
     assert a["ranges"][0]["label"].startswith("หน้า ")
-    assert dd.get_cover(UID, doc)["reviewPending"] == 1
+    assert "reviewPending" not in dd.get_cover(UID, doc)      # ผลวิเคราะห์อยู่ในช่องข้อสอบที่เดียว ไม่จดซ้ำบนปก
 
 
 def test_analysis_survives_retake_midway(env):
@@ -380,31 +371,19 @@ def test_get_backfills_old_document(env):
     _make(doc, count=2)
     _answer_all(doc, right=False)
     dq.submit(UID, doc)
-    # ทำให้เป็นข้อมูลแบบเก่า: การส่งไม่มี kind/added · ไม่มี analysis · ปกไม่มี reviewPending
+    # ทำให้เป็นข้อมูลแบบเก่า: การส่งไม่มี kind/added · ไม่มี analysis
     slot_ref = _cover_ref(db, doc).collection("slots").document("quiz")
     data = slot_ref.get().to_dict()
     data.pop("analysis", None)
     data["submits"] = [{k: v for k, v in s.items() if k not in ("kind", "added")} for s in data["submits"]]
     slot_ref.set(data)
-    cover = dd.get_cover(UID, doc)
-    cover.pop("reviewPending", None)
-    _cover_ref(db, doc).set(cover)
+    before = dd.get_cover(UID, doc)
 
     out = dq.get(UID, doc)
     assert out["analysis"]["round"] == 1 and out["analysis"]["weakCount"] == 1
     assert out["submits"][0].get("kind") is None
-    assert dd.get_cover(UID, doc)["reviewPending"] == 1
     assert "analysis" in _slot(db, doc)                 # เขียนเก็บแล้ว ไม่ต้องคิดใหม่ทุกครั้ง
-
-
-def test_job_append_keeps_review_pending(env):
-    doc = _make_doc()
-    _make(doc, count=3)
-    _answer_all(doc, right=False)
-    dq.submit(UID, doc)
-    assert dd.get_cover(UID, doc)["reviewPending"] == 1
-    _make(doc, type="tf", count=2)                       # งานออกข้อเขียน quizStats ทับทั้งก้อน
-    assert dd.get_cover(UID, doc)["reviewPending"] == 1
+    assert dd.get_cover(UID, doc) == before             # ปกแฟ้มไม่ถูกแตะ
 
 
 # ---------------------------------------------------------------- API

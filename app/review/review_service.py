@@ -56,7 +56,8 @@ def _db():
 def _refs(db, uid: str, doc_id: str):
     """(ปกแฟ้ม, ช่องข้อสอบหลัก, ช่องข้อทบทวน)"""
     cover_ref = docs_db._doc_ref(db, uid, doc_id)
-    return cover_ref, cover_ref.collection("slots").document("quiz"), dq.review_ref(cover_ref)
+    slots = cover_ref.collection("slots")
+    return cover_ref, slots.document("quiz"), slots.document("review")
 
 
 def _from_quiz(e: dq.QuizError) -> ReviewError:
@@ -265,16 +266,15 @@ def _finished(entry: Dict) -> bool:
 
 def _update_range(uid: str, doc_id: str, chunk: int, change) -> Dict:
     """อ่าน-แก้-เขียนรายการของช่วงใน transaction เดียว · change(entry) แก้สำเนาของรายการได้เลย
-    เพิ่งจบ → status done + finishedAt + reviewPending บนปก ในครั้งเดียวกัน
+    เพิ่งจบ → status done + finishedAt ในครั้งเดียวกัน
     """
     db = _db()
-    cover_ref, quiz, review = _refs(db, uid, doc_id)
+    cover_ref, _, review = _refs(db, uid, doc_id)
 
     def body(tx):
         # อ่านให้ครบก่อนเขียน (Firestore ไม่ให้อ่านหลังเขียนใน transaction)
         cover = cover_ref.get(transaction=tx)
         snap = review.get(transaction=tx)
-        q_snap = quiz.get(transaction=tx)
         if not cover.exists:
             raise ReviewError("not_found", "ไม่พบเอกสาร", 404)
         ranges = dict(((snap.to_dict() or {}).get("ranges") or {}) if snap.exists else {})
@@ -288,8 +288,6 @@ def _update_range(uid: str, doc_id: str, chunk: int, change) -> Dict:
         if entry.get("status") != "done" and entry.get("firstTryCorrect") is not None and _finished(entry):
             entry["status"] = "done"
             entry["finishedAt"] = dq._utcnow()
-            found = (q_snap.to_dict() or {}).get("analysis") if q_snap.exists else None
-            tx.update(cover_ref, {"reviewPending": analysis.review_pending(found, ranges)})
         tx.update(review, {"ranges": ranges})
         return entry
 

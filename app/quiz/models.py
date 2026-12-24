@@ -50,13 +50,6 @@ class AnalysisOut(BaseModel):
     weakCount: int = 0
 
 
-class FullRoundOut(BaseModel):
-    """รอบ "ทำทั้งชุด" บนปกแฟ้ม (quizStats.lastFull / prevFull)"""
-    no: int
-    score: int
-    total: int
-
-
 class DocQuizOut(BaseModel):
     """GET /documents/{docId}/quiz · job มี requested / added / type / mode / difficulty / choices"""
     job: Optional[JobOut] = None

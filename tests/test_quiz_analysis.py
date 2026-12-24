@@ -92,11 +92,3 @@ def test_range_fields_from_boxes():
     assert r[1]["label"] == "หน้า 1-6" and r[1]["topics"] == ["ก1", "ก2"] and r[1]["moreTopics"] is False
     assert r[3]["label"] == "หน้า 15-20" and r[3]["topics"] == []     # ก้อนไม่มีหัวข้อ ไม่พัง
     assert r[9]["label"] == "ส่วนที่ 9"                                 # ไม่มีกล่อง
-
-
-def test_review_pending_counts_weak_not_done():
-    qs = [_q("a", 1), _q("b", 2), _q("c", 3), _q("d", 4)]
-    out = A.compute(qs, [_sub(1, {"a": "ข", "b": "ข", "c": "ข", "d": "ก"})], BOXES, "pdf")
-    ranges = {"1": {"status": "done"}, "2": {"status": "open"}}
-    assert A.review_pending(out, ranges) == 2
-    assert A.review_pending(None, {}) == 0

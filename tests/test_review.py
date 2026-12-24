@@ -381,17 +381,16 @@ def test_retry_rules(env):
     assert _code(rs.retry, UID, doc, 1, mcq["qid"], "ง") == ("retry_not_allowed", 409)        # จบแล้ว
 
 
-def test_done_when_all_mcq_right_and_updates_cover(env):
+def test_done_when_all_mcq_right_and_cover_untouched(env):
     db, main, rev = env
     doc = _reviewed(db, wrong_chunks=(1, 2))
-    assert dd.get_cover(UID, doc)["reviewPending"] == 2
+    before = dd.get_cover(UID, doc)
     qs = _drafts(db, doc, wrong={0})
-    rs.check(UID, doc, 1)
-    assert dd.get_cover(UID, doc)["reviewPending"] == 2             # ยังไม่จบ
+    assert rs.check(UID, doc, 1)["status"] == "open"                # ยังไม่จบ
     out = rs.retry(UID, doc, 1, qs[0]["qid"], qs[0]["answer"])
     e = _entry(db, doc, 1)
     assert out["status"] == e["status"] == "done" and e["finishedAt"] is not None
-    assert dd.get_cover(UID, doc)["reviewPending"] == 1
+    assert dd.get_cover(UID, doc) == before                         # ผลทบทวนอยู่ในช่อง review ที่เดียว
 
 
 def test_tf_wrong_still_finishes(env):
@@ -400,30 +399,29 @@ def test_tf_wrong_still_finishes(env):
     _drafts(db, doc, wrong={2, 3})                    # ถูก/ผิดผิดทั้งคู่ ปรนัยถูกหมด
     out = rs.check(UID, doc, 1)
     assert out["status"] == "done" and out["firstTryCorrect"] == 2
-    assert dd.get_cover(UID, doc)["reviewPending"] == 0
 
 
-def test_main_job_after_review_done_keeps_pending(env):
+def test_main_job_after_review_done_keeps_review(env):
     db, main, rev = env
     doc = _reviewed(db, wrong_chunks=(1, 2))
     _drafts(db, doc)
     rs.check(UID, doc, 1)
-    assert dd.get_cover(UID, doc)["reviewPending"] == 1
-    view, job_id, req = dq.start(UID, doc, {"type": "tf", "count": 2})   # งานหลักเขียน quizStats ทับทั้งก้อน
+    view, job_id, req = dq.start(UID, doc, {"type": "tf", "count": 2})
     dq.run(UID, doc, job_id, req)
-    assert dd.get_cover(UID, doc)["reviewPending"] == 1
+    assert _entry(db, doc, 1)["status"] == "done"
     assert len(_slot(db, doc, "quiz")["questions"]) == 6
 
 
-def test_new_round_recounts_pending_with_done_reviews(env):
-    """ส่งรอบใหม่แล้วช่วงที่ทบทวนเสร็จยังพลาดอยู่ = ไม่นับเป็นรอทบทวน (ทบทวนได้ครั้งเดียว)"""
+def test_new_round_still_weak_cannot_review_again(env):
+    """ส่งรอบใหม่แล้วช่วงที่ทบทวนเสร็จยังพลาดอยู่ = กดทบทวนซ้ำไม่ได้ (ครั้งเดียวต่อช่วง)"""
     db, main, rev = env
     doc = _reviewed(db, wrong_chunks=(1, 2))
     _drafts(db, doc)
     rs.check(UID, doc, 1)
     dq.retake(UID, doc)
     _main_round(db, doc, {1, 2})
-    assert dd.get_cover(UID, doc)["reviewPending"] == 1
+    assert _code(rs.start, UID, doc, {"chunk": 1}) == ("review_not_allowed", 409)
+    assert rs.start(UID, doc, {"chunk": 2})[1]                      # ช่วงที่ยังไม่เคยทบทวนกดได้
 
 
 # ---------------------------------------------------------------- API (Task 7)
@@ -462,7 +460,6 @@ def test_review_api_round_trip(env, client):
     assert r.status_code == 200
     out = r.json()
     assert out["status"] == "done" and out["firstTryCorrect"] == 4 and out["finishedAt"]
-    assert dd.get_cover(UID, doc)["reviewPending"] == 0
 
 
 def test_review_api_retry(env, client):
